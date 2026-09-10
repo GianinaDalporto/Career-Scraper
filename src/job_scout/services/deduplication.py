@@ -113,6 +113,10 @@ def _shared_document_url(url: str | None) -> bool:
     # AppliTrack tenant list dumps (Output.asp?all=1) are shared across vacancies.
     if "applitrack.com" in lowered and "output.asp" in lowered and "applitrackjobid=" not in lowered:
         return True
+    if "dws.gov.za" in lowered and ("/vacancies" in lowered or "/vacancies20" in lowered):
+        return True
+    if "publicworks.gov.za" in lowered and ("vacanc" in lowered or ".pdf" in lowered):
+        return True
     return False
 
 
