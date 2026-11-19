@@ -179,6 +179,9 @@ mobility_boost:
   visa_sponsorship: 12
   j1_or_h1b: 10
   international_teacher_program: 10
+  # Employer has certified PERM (green card) cases in config/visa_sponsors.csv.
+  sponsor_history: 5          # 1-9 certifications
+  sponsor_history_strong: 8   # 10+
   relocation: 6
   globally_distributed: 2
 
