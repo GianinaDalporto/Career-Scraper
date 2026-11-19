@@ -136,7 +136,7 @@ def score_job(
     elif job.work_mode == WorkMode.REMOTE and not job.salary.published:
         breakdown.compensation = 2.0
         concerns.append("Salary not published — allowed because the role is fully remote.")
-    elif "onsite_salary_not_published_flagged" in job.flags:
+    elif {"onsite_salary_not_published_allowed", "hybrid_salary_not_published_allowed"} & set(job.flags):
         breakdown.compensation = 1.0
         concerns.append("Onsite/hybrid salary not published — flagged for manual review.")
 
