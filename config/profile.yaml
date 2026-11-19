@@ -40,6 +40,24 @@ primary_capabilities:
   - parent communication
   - differentiated instruction
 
+# Regexes matched case-insensitively against the title (see pipelines/common.py::title_excluded).
+# `always` drops a title outright; `patterns` drop it unless it also names a `keep_if_title_has`
+# word. Subject/logistics phrases live in hard_filters.reject_title_phrases below.
+exclude_titles:
+  always:
+    # University posts and internships are not the target level.
+    - '\b(assistant|associate|full|adjunct|visiting|clinical)?\s*professor\b'
+    - '\blecturer\b|\bpostdoc|\bpost-doctoral\b|\bdepartment (head|chair)\b'
+    - '\bintern\b|\binternship\b|\bstudent teach(er|ing)\b'
+    # "Online tutor"-titled AI data-labelling gigs.
+    - '\bai (model )?(evaluator|trainer|tutor)\b'
+  patterns: []
+  keep_if_title_has: []
+
+# Employers to drop whichever site lists them (whole-word match on the company name).
+exclude_employers:
+  - DataAnnotation
+
 job_families:
   primary_teaching:
     weight: 1.0
