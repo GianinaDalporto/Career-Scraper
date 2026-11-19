@@ -323,7 +323,7 @@ sources:
       DoDEA / BIE / ED HQ add little classroom value beyond this API.
 
   adzuna:
-    enabled: false
+    enabled: true
     adapter: job_scout.adapters.regional.adzuna:AdzunaAdapter
     source_type: api
     pipelines: [hybrid, onsite, remote]
@@ -334,7 +334,25 @@ sources:
     auth_required: true
     javascript_required: false
     salary_often_available: true
-    notes: Enable with ADZUNA_APP_ID / ADZUNA_APP_KEY for US education + admin queries.
+    # Free tier: 25 calls/min, 250/day. 20 calls x 3 scrapes/day = 60/day (~1,800/month).
+    max_calls: 20
+    max_pages: 2
+    request_delay_seconds: 2.5
+    max_job_age_days: 30
+    searches:
+      us:
+        - elementary teacher
+        - primary teacher
+        - ESL teacher
+        - bilingual teacher
+        - online tutor
+        - administrative assistant
+        - school secretary
+        - office assistant
+    notes: >
+      Official free developer API, US education + admin queries. Fetches nothing until
+      ADZUNA_APP_ID and ADZUNA_APP_KEY are set (GitHub secrets / local .env). Adzuna's
+      predicted salaries (salary_is_predicted=1) are ignored.
 
   # Intentionally disabled for Nina (engineering / ZA / EU-centric Job Scout sources)
   dpsa_circular:
