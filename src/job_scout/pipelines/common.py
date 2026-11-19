@@ -52,15 +52,33 @@ def _title_excluded(title_key: str, profile: dict[str, Any]) -> bool:
     return False
 
 
+_EXCLUDE_CACHE: dict[tuple, tuple[list[re.Pattern[str]], list[str]]] = {}
+
+
+def title_excluded(title: str, profile: dict[str, Any]) -> bool:
+    """True for off-target titles: profile.yaml `exclude_titles` plus `hard_filters.reject_title_phrases`."""
+    spec = profile.get("exclude_titles") or {}
+    key = (tuple(spec.get("patterns") or ()), tuple(spec.get("keep_if_title_has") or ()))
+    if key not in _EXCLUDE_CACHE:
+        _EXCLUDE_CACHE[key] = ([re.compile(p, re.I) for p in key[0]], [k.lower() for k in key[1]])
+    patterns, keep = _EXCLUDE_CACHE[key]
+    if _title_excluded(normalise_key(title or ""), profile):
+        return True
+    text = (title or "").lower()
+    if not any(p.search(text) for p in patterns):
+        return False
+    return not any(word in text for word in keep)
+
+
 def is_family_relevant(title: str, description: str, profile: dict[str, Any]) -> bool:
     """Match family titles against the job title; body keywords need multiple hits.
 
     Family titles must not match description prose alone (that admitted logistics
     and Spanish ads that mentioned "classroom teacher" only in the body).
     """
-    title_key = normalise_key(title)
-    if _title_excluded(title_key, profile):
+    if title_excluded(title, profile):
         return False
+    title_key = normalise_key(title)
     title_tokens = set(title_key.split())
     blob = normalise_key(f"{title} {description or ''}")
     for family in (profile.get("job_families") or {}).values():
