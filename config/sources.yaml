@@ -607,6 +607,7 @@ sources:
     # Texas (Houston / East / Northeast) (verified live 2026-12-10).
     boards:
       - {name: "Spring ISD", domain: springisd, location_hint: "Houston, TX, United States"}
+      - {name: "Alief ISD (H-1B sponsor; TED K12 now redirects here)", domain: aisd, location_hint: "Houston, TX, United States"}
       - {name: "ESC Region 11 district consortium (North Texas)", domain: region11, location_hint: "Fort Worth, TX, United States"}
       - {name: "ESC Region 7 consortium (East Texas)", domain: region7, location_hint: "Kilgore, TX, United States"}
       - {name: "ESC Region 8 consortium (Northeast Texas)", domain: esc8, location_hint: "Pittsburg, TX, United States"}
@@ -747,6 +748,32 @@ sources:
     sites:
       - {name: Fulton County Schools, slug: fultonschools, host: jobs.fultonschools.org}
     notes: SAP SuccessFactors public RSS feed (Fulton County Schools, GA; verified 2026-12-10).
+
+  teachgeorgia:
+    enabled: true
+    adapter: job_scout.adapters.ats.teachgeorgia:TeachGeorgiaAdapter
+    source_type: ats
+    pipelines: [hybrid, onsite]
+    regions: [US]
+    coverage: {remote: false, hybrid: false, onsite: true}
+    preference: employer_ats
+    free: true
+    auth_required: false
+    javascript_required: false
+    salary_often_available: false
+    # About 30 list pages plus one post per relevant job; run with the SchoolSpring boards,
+    # away from the daytime sources.
+    run_group: schoolspring_1
+    time_budget_seconds: 600
+    request_delay_seconds: 1.0
+    request_timeout_seconds: 45
+    max_pages: 40
+    max_detail_fetches: 150
+    max_job_age_days: 120
+    notes: >
+      TeachGeorgia.org, the Georgia DOE's statewide educator job board (verified 2026-12-10):
+      ASP.NET postbacks, no per-job links (a job's URL is the search page plus an id fragment).
+      Planned to merge with Teach in the Peach into one board in 2027.
 
   icims_schools:
     enabled: true
