@@ -53,7 +53,7 @@ SchoolSpring's API fails at random for a few minutes at a time, which is why tho
 on their own at US night-time, twice per group, with a second pass for boards that did not answer.
 A saved job is only removed after 7 days unseen, so one good fetch every few days keeps it.
 Run one group by hand with `python -m job_scout scrape --group schoolspring_1`,
-or from GitHub: Actions → scrape → Run workflow → group.
+or from GitHub: Actions → scraper → Run workflow → group.
 
 Secrets: see `docs/GITHUB_SECRETS.md`.
 

@@ -127,7 +127,7 @@ tests/
   unit/                       19 focused test modules
   integration/                test_e2e_fixtures.py, test_live_smoke.py (marker: live)
 
-.github/workflows/            scrape.yml, digest.yml, health.yml
+.github/workflows/            scraper.yml, digest.yml, health.yml
 ```
 
 ---
@@ -217,7 +217,7 @@ Repository secrets (Settings → Secrets and variables → Actions), never Envir
 
 | File | Schedule (Africa/Johannesburg) | Notes |
 | --- | --- | --- |
-| `.github/workflows/scrape.yml` | 10:00, 14:00, 22:00 | 25-min timeout. Verifies secrets, runs `health` as preflight, then `scrape`. |
+| `.github/workflows/scraper.yml` | 10:00, 14:00, 22:00 | 25-min timeout. Verifies secrets, runs `health` as preflight, then `scrape`. |
 | `.github/workflows/digest.yml` | 08:00 | 10-min timeout. Sets `JOB_SCOUT_SEND_EMAIL: "true"` and runs `digest --send`. |
 | `.github/workflows/health.yml` | 06:30 | 5-min timeout. Keeps the free Supabase project active. |
 
