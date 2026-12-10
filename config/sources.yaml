@@ -322,6 +322,7 @@ sources:
     # Georgia: 15 district boards (verified live 2026-12-10).
     tenants:
       - {name: "Gwinnett County Public Schools", slug: gwinnett, location_hint: "Suwanee, GA, United States"}
+      - {name: "Atlanta Public Schools", slug: atlantapublicschools, location_hint: "Atlanta, GA, United States"}
       - {name: "DeKalb County School District", slug: dekalbschoolsga, location_hint: "Stone Mountain, GA, United States"}
       - {name: "Glynn County School System", slug: glynnco, location_hint: "Brunswick, GA, United States"}
       - {name: "Chattahoochee County School District", slug: chattco, location_hint: "Cusseta, GA, United States"}
@@ -707,6 +708,45 @@ sources:
       - {name: "Demopolis City Schools", domain: dcsedu, location_hint: "Demopolis, AL, United States"}
       - {name: "Lee County Schools", domain: leecoschools, location_hint: "Opelika, AL, United States"}
     notes: PowerSchool SchoolSpring (formerly TalentEd / tedk12.com) public JSON API, Alabama.
+
+  hiretrue_al:
+    enabled: true
+    adapter: job_scout.adapters.ats.hiretrue:HireTrueAdapter
+    source_type: ats
+    pipelines: [hybrid, onsite]
+    regions: [US]
+    coverage: {remote: false, hybrid: false, onsite: true}
+    preference: employer_ats
+    free: true
+    auth_required: false
+    javascript_required: false
+    salary_often_available: false
+    request_timeout_seconds: 60
+    detail_workers: 4
+    max_detail_fetches_per_board: 250
+    max_job_age_days: 120
+    # Alabama State Department of Education: since May 2024 nearly every Alabama public-school
+    # vacancy is posted here (~2,000 jobs from ~140 school systems; verified 2026-12-10).
+    boards:
+      - {name: "Alabama State Department of Education", slug: al, state: AL, external_id: e64590f9-2bf7-449a-83a5-2e87b4bbf959}
+    notes: HireTrue public candidate-site JSON; one list call, details only for matching titles.
+
+  successfactors_schools:
+    enabled: true
+    adapter: job_scout.adapters.ats.successfactors_rss:SuccessFactorsRssAdapter
+    source_type: ats
+    pipelines: [hybrid, onsite]
+    regions: [US]
+    coverage: {remote: false, hybrid: false, onsite: true}
+    preference: employer_ats
+    free: true
+    auth_required: false
+    javascript_required: false
+    salary_often_available: false
+    searches: [elementary, teacher, kindergarten, ESL, "administrative assistant", secretary]
+    sites:
+      - {name: Fulton County Schools, slug: fultonschools, host: jobs.fultonschools.org}
+    notes: SAP SuccessFactors public RSS feed (Fulton County Schools, GA; verified 2026-12-10).
 
   lever:
     enabled: true

@@ -69,8 +69,11 @@ Secrets: see `docs/GITHUB_SECRETS.md`.
 - Adzuna US searches (elementary / ESL / bilingual teacher, tutoring, admin) — needs `ADZUNA_APP_ID` / `ADZUNA_APP_KEY`.
 - Remote boards and ATS employers (Greenhouse, Lever, Ashby, Workday, …) for online teaching and edtech.
 
-Alabama is thin: most Alabama districts post on the state's TeachInAlabama / HireTrue system,
-which has no public feed.
+- **Alabama statewide** (`hiretrue_al`): since 2024 nearly every Alabama public-school vacancy is
+  posted on the State Department of Education's HireTrue board (~140 school systems, ~2,000 jobs).
+  One request lists them all; full descriptions and pay are fetched for matching titles.
+- **Fulton County Schools, GA** (`successfactors_schools`) via its SuccessFactors job feed, and
+  **Atlanta Public Schools** in `applitrack_ga`.
 
 ## Each scrape run
 
