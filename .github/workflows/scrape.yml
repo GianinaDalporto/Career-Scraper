@@ -28,7 +28,8 @@ on:
         options: [main, schoolspring_1, schoolspring_2, all]
 
 concurrency:
-  group: job-scout-scrape
+  # Renamed: runs stuck in GitHub's queue (Nov 2026 Actions incident) blocked the old group.
+  group: job-scout-scrape-v2
   cancel-in-progress: false
 
 permissions:
