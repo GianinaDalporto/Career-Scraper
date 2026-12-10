@@ -47,7 +47,8 @@ def _title_excluded(title_key: str, profile: dict[str, Any]) -> bool:
     phrases = list(hard.get("reject_title_phrases") or []) + list(_SUBJECT_EXCLUSIONS)
     for phrase in phrases:
         key = normalise_key(phrase)
-        if key and key in title_key:
+        # Whole words: "german" must not drop jobs in Germantown, TN.
+        if key and re.search(rf"\b{re.escape(key)}\b", title_key):
             return True
     return False
 

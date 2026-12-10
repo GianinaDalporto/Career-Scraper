@@ -51,8 +51,36 @@ exclude_titles:
     - '\bintern\b|\binternship\b|\bstudent teach(er|ing)\b'
     # "Online tutor"-titled AI data-labelling gigs.
     - '\bai (model )?(evaluator|trainer|tutor)\b'
-  patterns: []
-  keep_if_title_has: []
+  # Secondary-level and specialist-subject posts, unless the title also says elementary /
+  # ESL or is an office job ("Classroom Teacher - Middle Grades Science" goes,
+  # "Classroom Teacher - Elementary 3-5" and "Secretary - High School" stay).
+  patterns:
+    - '\b(middle|high|junior high) (school|grades?)\b|\bsecondary\b|\b(6|7|8|9|10|11|12)th grade\b|\bgrades? (6|7|8|9|10|11|12)\b'
+    - '\b(art|music|band|choir|chorus|orchestra|drama|theat(er|re)|dance)\b'
+    - '\b(cte|career (and technical|exploration)|agriculture|welding|automotive|cosmetology|culinary|jrotc|robotics)\b'
+    - '\b(algebra|geometry|calculus|chemistry|physics|biology|economics|government|civics)\b'
+    - '\b(head|assistant) coach\b|\bathletic|\bcoach -'
+    - '\bforeign language|\bworld language|\b(japanese|latin|arabic|italian|korean|russian|portuguese)\b'
+  keep_if_title_has:
+    - elementary
+    - primary
+    - kindergarten
+    - k-5
+    - k-2
+    - 3-5
+    - grade k
+    - 1st grade
+    - 2nd grade
+    - 3rd grade
+    - 4th grade
+    - 5th grade
+    - esl
+    - english learner
+    - administrative assistant
+    - office assistant
+    - secretary
+    - receptionist
+    - clerk
 
 # Employers to drop whichever site lists them (whole-word match on the company name).
 exclude_employers:
@@ -69,6 +97,17 @@ job_families:
       - Grade 3 Teacher
       - Grade 4 Teacher
       - Grade 5 Teacher
+      - 1st Grade Teacher
+      - 2nd Grade Teacher
+      - 3rd Grade Teacher
+      - 4th Grade Teacher
+      - 5th Grade Teacher
+      - First Grade Teacher
+      - Second Grade Teacher
+      - Third Grade Teacher
+      - Fourth Grade Teacher
+      - Fifth Grade Teacher
+      - Kindergarten Teacher
       - Homeroom Teacher
       - Classroom Teacher
       - Elementary Classroom Teacher

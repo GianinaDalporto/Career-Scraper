@@ -300,9 +300,16 @@ def score_job(
         "administrative assistant",
         "school secretary",
     )
-    generalist = any(token in title for token in core_titles) or (
-        any(f"grade {n} teacher" in title for n in range(1, 6))
-        and ("elementary" in title or "primary" in title or "homeroom" in title)
+    generalist = (
+        any(token in title for token in core_titles)
+        or (
+            any(f"grade {n} teacher" in title for n in range(1, 6))
+            and ("elementary" in title or "primary" in title or "homeroom" in title)
+        )
+        # "3rd Grade Teacher", "Fourth Grade Teacher", "Kindergarten Teacher" (subject posts
+        # such as Spanish are still held back by subject_blocked below).
+        or bool(re.search(r"\b(1st|2nd|3rd|4th|5th|first|second|third|fourth|fifth) grade teacher\b", title))
+        or "kindergarten teacher" in title
     )
     if generalist and not subject_blocked and breakdown.sector >= 3 and breakdown.penalties < 10:
         score = max(score, 72)

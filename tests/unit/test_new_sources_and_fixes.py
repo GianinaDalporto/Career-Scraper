@@ -208,3 +208,29 @@ def test_group_locations_merges_multi_city_postings():
     assert main["location"] == "Charlotte" and main["score"] == 75
     assert sorted(main["otherLocations"]) == ["Greenville", "Raleigh"]
     assert main["firstSeen"] == "2026-11-10"
+
+
+@pytest.mark.parametrize(
+    "title,expected",
+    [
+        ("3rd Grade Teacher", True),
+        ("Fourth Grade Teacher", True),
+        ("Kindergarten Teacher", True),
+        ("2nd Grade Teacher - Germantown Elementary", True),  # "german" is a whole word only
+        ("Classroom Teacher - Elementary 3-5", True),
+        ("Classroom Teacher - ESL", True),
+        ("Secretary - High School", True),
+        ("Classroom Teacher - Middle Grades Science", False),
+        ("Classroom Teacher - Art", False),
+        ("Classroom Teacher - CTE - Career Exploration", False),
+        ("High School Math Teacher", False),
+        ("10th Grade English Teacher", False),
+        ("German Teacher", False),
+        ("Classroom Teacher - Foreign Language – Japanese", False),
+    ],
+)
+def test_grade_and_subject_titles(title, expected):
+    from job_scout.config.settings import load_profile
+    from job_scout.pipelines.common import is_family_relevant
+
+    assert is_family_relevant(title, "", load_profile()) is expected
