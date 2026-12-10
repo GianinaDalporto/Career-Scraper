@@ -1,8 +1,9 @@
 """US green-card sponsor history from the Department of Labor's PERM disclosure data.
 
-An employer that recently got PERM labor certifications for engineers is the strongest
-public signal that it will sponsor an EB-2 / EB-3 green card - far more reliable than
-whether one advert happens to mention visas.
+An employer (school district, charter network, edtech company...) that recently got PERM
+labor certifications for teachers or school/office admin staff is the strongest public
+signal that it will sponsor an EB-2 / EB-3 green card - far more reliable than whether one
+advert happens to mention visas.
 
 Build the list (once per year, after downloading the xlsx from
 https://www.dol.gov/agencies/eta/foreign-labor/performance in a browser):
@@ -11,6 +12,9 @@ https://www.dol.gov/agencies/eta/foreign-labor/performance in a browser):
     python -m job_scout sponsors path/to/PERM_Disclosure_Data_FY2025.xlsx [more.xlsx ...]
 
 which writes config/visa_sponsors.csv. Without that file every lookup returns None.
+
+The CSV column / record field is still called ``engineering_certified`` (shared with the
+upstream Job Scout code); here it counts certified cases in ``TARGET_SOC_PREFIXES``.
 """
 
 from __future__ import annotations
@@ -29,15 +33,18 @@ logger = logging.getLogger(__name__)
 
 SPONSORS_FILE = "visa_sponsors.csv"
 
-# SOC codes for the occupations this candidate targets (engineers, engineering managers,
-# engineering technologists).
-ENGINEERING_SOC_PREFIXES = (
-    "17-2",  # engineers (mechanical 17-2141, civil 17-2051, environmental 17-2081, ...)
-    "17-3",  # engineering technologists / technicians
-    "11-9041",  # architectural and engineering managers
-    "11-3051",  # industrial production managers
-    "11-9021",  # construction managers
+# SOC codes for the occupations this candidate targets (teachers, tutors, school/office admin).
+TARGET_SOC_PREFIXES = (
+    "25-2",  # preschool, kindergarten, elementary (25-2021), middle school, special education teachers
+    "25-3",  # adult basic education / ESL (25-3011), tutors (25-3041), other teachers
+    "25-9",  # teaching assistants, instructional coordinators
+    "11-9032",  # education administrators, K-12
+    "43-6",  # secretaries and administrative assistants
+    "43-4171",  # receptionists
+    "43-9061",  # office clerks, general
 )
+# Name kept for compatibility with the upstream Job Scout code.
+ENGINEERING_SOC_PREFIXES = TARGET_SOC_PREFIXES
 
 _SUFFIXES = {
     "inc", "incorporated", "llc", "l l c", "ltd", "limited", "corp", "corporation", "co", "company",

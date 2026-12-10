@@ -312,7 +312,7 @@ function card(j) {
   const tags = [];
   if (isNew(j)) tags.push('<span class="tag new">New</span>');
   tags.push(`<span class="tag">${esc(j.mode)}</span>`);
-  tags.push(`<span class="tag v-${j.visa}" ${j.perm ? `title="${j.perm} engineering PERM certifications (US Dept. of Labor)"` : ""}>${esc(VISA[j.visa])}${j.perm ? ` (${j.perm})` : ""}</span>`);
+  tags.push(`<span class="tag v-${j.visa}" ${j.perm ? `title="${j.perm} teaching/admin PERM certifications (US Dept. of Labor)"` : ""}>${esc(VISA[j.visa])}${j.perm ? ` (${j.perm})` : ""}</span>`);
   if (j.salary) tags.push(`<span class="tag">${esc(j.salary)}</span>`);
   if (j.closing) tags.push(`<span class="tag closing">Closes ${esc(fmtDate(j.closing))}</span>`);
   const why = j.reasons && j.reasons.length ? `<p class="why">${esc(j.reasons.join(" · "))}</p>` : "";

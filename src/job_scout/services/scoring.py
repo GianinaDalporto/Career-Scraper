@@ -217,7 +217,7 @@ def score_job(
             boosts.get("sponsor_history_strong", 8) if strong else boosts.get("sponsor_history", 5)
         )
         reasons.append(
-            f"{sponsor.employer} received {sponsor.engineering_certified} engineering green-card (PERM) "
+            f"{sponsor.employer} received {sponsor.engineering_certified} teaching/admin green-card (PERM) "
             "certifications in the latest US Department of Labor data."
         )
     if job.mobility.relocation_assistance:

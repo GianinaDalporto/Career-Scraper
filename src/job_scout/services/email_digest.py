@@ -173,7 +173,7 @@ def _region(job: CanonicalJobRecord) -> str:
 
 
 def _sponsor_stated(job: CanonicalJobRecord) -> bool:
-    """Advert says it sponsors, or the employer has engineering green-card (PERM) history."""
+    """Advert says it sponsors, or the employer has teaching/admin green-card (PERM) history."""
     if job.mobility.visa_sponsorship is True:
         return True
     from job_scout.services.scoring import sponsor_history

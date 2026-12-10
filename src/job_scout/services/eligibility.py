@@ -136,25 +136,34 @@ def geographic_decision(job: NormalisedJobRecord, profile: dict[str, Any]) -> Fi
         remote_cfg = geo_cfg.get("remote") or {}
         if job.geo.remote_eligibility_unknown and remote_cfg.get("flag_unknown", True):
             flags.append("remote_eligibility_unknown")
-        if job.geo.remote_scope in {RemoteScope.US_ONLY, RemoteScope.AUSTRALIA_ONLY} and remote_cfg.get(
-            "reject_if_explicitly_excludes_south_africa", True
+        # US-only remote is often desirable for USA-bound candidates (Nina).
+        if job.geo.remote_scope == RemoteScope.US_ONLY:
+            if remote_cfg.get("reject_us_only", False):
+                return FilterDecision(
+                    accepted=False,
+                    reasons=[f"remote_restricted_to_{job.geo.remote_scope.value}"],
+                )
+            flags.append("remote_us_only_preferred_or_ok")
+            return FilterDecision(accepted=True, flags=flags)
+        if job.geo.remote_scope == RemoteScope.AUSTRALIA_ONLY and remote_cfg.get(
+            "reject_australia_only", remote_cfg.get("reject_if_explicitly_excludes_south_africa", True)
         ):
             return FilterDecision(
                 accepted=False,
                 reasons=[f"remote_restricted_to_{job.geo.remote_scope.value}"],
             )
         if job.geo.remote_scope == RemoteScope.EUROPE and remote_cfg.get(
-            "reject_if_explicitly_excludes_south_africa", True
+            "reject_europe_only", remote_cfg.get("reject_if_explicitly_excludes_south_africa", True)
         ):
             return FilterDecision(accepted=False, reasons=["remote_restricted_to_europe"])
         if job.geo.remote_scope == RemoteScope.OTHER_RESTRICTED:
-            allowed = {"ZA"}
+            allowed = {"ZA", "US"}
             restricted = {c.upper() for c in job.geo.remote_country_restrictions}
-            if restricted and restricted.isdisjoint(allowed) and "ZA" not in restricted:
+            if restricted and restricted.isdisjoint(allowed):
                 if remote_cfg.get("reject_if_explicitly_excludes_south_africa", True):
                     return FilterDecision(
                         accepted=False,
-                        reasons=["remote_country_restrictions_exclude_south_africa"],
+                        reasons=["remote_country_restrictions_exclude_target"],
                         flags=["review_remote_restrictions"],
                     )
         return FilterDecision(accepted=True, flags=flags)
@@ -164,17 +173,32 @@ def geographic_decision(job: NormalisedJobRecord, profile: dict[str, Any]) -> Fi
                 accepted=False,
                 reasons=[f"country_not_in_target:{job.geo.country_code or 'unknown'}"],
             )
+        preferred = {str(s).upper() for s in (geo_cfg.get("preferred_us_states") or [])}
+        if preferred and job.geo.country_code == "US":
+            region = (job.geo.region or "").upper()
+            if region and region in preferred:
+                flags.append("preferred_us_state")
+            elif region and preferred:
+                flags.append("us_outside_preferred_states")
         return FilterDecision(accepted=True, flags=flags)
     return FilterDecision(accepted=False, reasons=["work_mode_unknown"], flags=["work_mode_unknown"])
 
 
 def validity_decision(job: NormalisedJobRecord, profile: dict[str, Any]) -> FilterDecision:
+    from job_scout.utils.text import normalise_key
+
     hard = profile.get("hard_filters") or {}
     reasons: list[str] = []
     if hard.get("reject_empty_title", True) and not job.title.strip():
         reasons.append("empty_title")
     if hard.get("reject_expired", True) and job.closing_date and job.closing_date < utcnow().date():
         reasons.append("closing_date_passed")
+    title_key = normalise_key(job.title)
+    for phrase in hard.get("reject_title_phrases") or []:
+        key = normalise_key(phrase)
+        if key and key in title_key:
+            reasons.append(f"title_excluded:{key}")
+            break
     if reasons:
         return FilterDecision(accepted=False, reasons=reasons)
     return FilterDecision(accepted=True)

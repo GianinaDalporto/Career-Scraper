@@ -69,25 +69,25 @@ def test_structured_country_hint_beats_state_lookalikes():
 @pytest.mark.parametrize(
     "title",
     [
-        "Assistant Professor – Mechanical Engineering",
-        "Department Head, Mechanical Engineering",
-        "Instrument & Controls Intern - Water",
-        "Graduate Mechanical Engineer",
-        "Early Career Mechanical Engineer",
-        "Mechanical Engineering - AI Model Evaluator",
+        "Assistant Professor of Elementary Education",
+        "Department Head, Curriculum and Instruction",
+        "Teaching Intern - Grade 2",
+        "Student Teacher - Elementary",
+        "AI Tutor - English (Remote)",
+        "English Teaching - AI Model Evaluator",
     ],
 )
 def test_always_excluded_titles(title):
     assert title_excluded(title, PROFILE)
 
 
-def test_senior_mechanical_still_kept():
-    assert not title_excluded("Senior Mechanical Engineer, HVAC", PROFILE)
+def test_elementary_teacher_still_kept():
+    assert not title_excluded("Elementary Teacher - Grade 3", PROFILE)
+    assert not title_excluded("Administrative Assistant, Student Services", PROFILE)
 
 
-@pytest.mark.parametrize("company,blocked", [("SpaceX", True), ("Space Exploration Technologies Corp.", True),
-                                             ("Lockheed Martin", True), ("Black & Veatch", False),
-                                             ("Spacecraft Water Co", False)])
+@pytest.mark.parametrize("company,blocked", [("DataAnnotation", True), ("DataAnnotation Tech", True),
+                                             ("Houston ISD", False), ("Annotation Academy", False)])
 def test_employer_excluded(company, blocked):
     assert employer_excluded(company, PROFILE) is blocked
 

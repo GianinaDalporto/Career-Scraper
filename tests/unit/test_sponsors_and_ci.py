@@ -77,9 +77,9 @@ def test_build_sponsor_csv_from_xlsx(tmp_path):
     wb = openpyxl.Workbook()
     ws = wb.active
     ws.append(["CASE_NUMBER", "CASE_STATUS", "EMPLOYER_NAME", "EMPLOYER_POC_FIRST_NAME", "PW_SOC_CODE", "PW_SOC_TITLE"])
-    ws.append(["A-1", "Certified", "Black & Veatch Corporation", "Pat", "17-2141", "Mechanical Engineers"])
-    ws.append(["A-2", "Certified-Expired", "BLACK AND VEATCH CORP", "Pat", "17-2051", "Civil Engineers"])
-    ws.append(["A-3", "Denied", "Black & Veatch Corporation", "Pat", "17-2141", "Mechanical Engineers"])
+    ws.append(["A-1", "Certified", "Black & Veatch Corporation", "Pat", "25-2021", "Elementary School Teachers"])
+    ws.append(["A-2", "Certified-Expired", "BLACK AND VEATCH CORP", "Pat", "43-6014", "Secretaries and Administrative Assistants"])
+    ws.append(["A-3", "Denied", "Black & Veatch Corporation", "Pat", "25-2021", "Elementary School Teachers"])
     ws.append(["A-4", "Certified", "Software Only LLC", "Sam", "15-1252", "Software Developers"])
     src = tmp_path / "perm.xlsx"
     wb.save(src)
@@ -88,7 +88,7 @@ def test_build_sponsor_csv_from_xlsx(tmp_path):
     text = out.read_text(encoding="utf-8")
     assert stats == {"rows_read": 4, "employers_certified": 2, "engineering_sponsors": 1}
     assert "black and veatch," in text and ",2,2" in text
-    assert "software only" not in text  # no engineering certifications
+    assert "software only" not in text  # no teaching/admin certifications
 
 
 def test_sponsor_history_boosts_us_jobs_only(sponsor_csv):
