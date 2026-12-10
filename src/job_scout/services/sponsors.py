@@ -20,6 +20,7 @@ upstream Job Scout code); here it counts certified cases in ``TARGET_SOC_PREFIXE
 from __future__ import annotations
 
 import csv
+import re
 import logging
 from collections import Counter
 from dataclasses import dataclass
@@ -75,6 +76,7 @@ class SponsorRecord:
     employer: str
     engineering_certified: int
     total_certified: int
+    states: frozenset[str] = frozenset()  # employer's US state(s) from the PERM filings
 
 
 @lru_cache(maxsize=1)
@@ -90,6 +92,7 @@ def _load() -> dict[str, SponsorRecord]:
                     employer=row["employer"],
                     engineering_certified=int(row["engineering_certified"]),
                     total_certified=int(row["total_certified"]),
+                    states=frozenset(x for x in (row.get("states") or "").split(";") if x),
                 )
             except (KeyError, ValueError):
                 continue
@@ -135,7 +138,68 @@ def _prefixed(prefix: str) -> list[str]:
     return out
 
 
-def lookup(company: str | None) -> SponsorRecord | None:
+# --- school districts -------------------------------------------------------------------
+# County and city names repeat across states, districts are numbered, and a district must not
+# borrow a private school's history ("San Antonio ISD" is not "San Antonio Christian School").
+_SCHOOL_WORDS = re.compile(
+    r"\b(isd|cisd|school|schools|district|board of education|boe|education|academy|public schools)\b"
+)
+_DISTRICT_WORDS = re.compile(
+    r"\b(isd|cisd|independent school district|school district|school system|public schools|"
+    r"county schools|city schools|board of education|unified|consolidated|schools)\b"
+)
+_NUMBER_WORDS = {
+    "one": "1", "two": "2", "three": "3", "four": "4", "five": "5", "six": "6",
+    "seven": "7", "eight": "8", "nine": "9", "ten": "10",
+}
+
+
+def _school_key(key: str) -> str:
+    words = ["independent school district" if w == "isd" else w for w in key.split()]
+    return " ".join(_NUMBER_WORDS.get(w, w) for w in words)
+
+
+def _numbers(key: str) -> set[str]:
+    return set(re.findall(r"\d+", _school_key(key)))
+
+
+def is_school(company: str | None) -> bool:
+    return bool(_SCHOOL_WORDS.search(employer_key(company)))
+
+
+def _school_lookup(key: str, state: str | None) -> SponsorRecord | None:
+    sponsors = _load()
+    query = _school_key(key)
+    wanted = _numbers(query)
+    words = query.split()
+    state = (state or "").upper() or None
+    # Shorten from the end, but never below the place name plus one word.
+    for size in range(len(words), 1, -1):
+        prefix = " ".join(words[:size])
+        matches = []
+        for m in _prefixed(prefix):
+            rec = sponsors[m]
+            if not _DISTRICT_WORDS.search(_school_key(m)):
+                continue
+            if _numbers(m) != wanted:
+                continue
+            if state and rec.states and state not in rec.states:
+                continue
+            matches.append(m)
+        if not matches:
+            continue
+        recs = [sponsors[m] for m in dict.fromkeys(matches)]
+        best = max(recs, key=lambda r: r.engineering_certified)
+        return SponsorRecord(
+            employer=best.employer,
+            engineering_certified=sum(r.engineering_certified for r in recs),
+            total_certified=sum(r.total_certified for r in recs),
+            states=frozenset().union(*(r.states for r in recs)),
+        )
+    return None
+
+
+def lookup(company: str | None, state: str | None = None) -> SponsorRecord | None:
     """Green-card sponsor record for an employer, summed over its filing entities.
 
     "Jacobs" -> Jacobs Engineering Group + Jacobs Project Management + ...;
@@ -148,6 +212,8 @@ def lookup(company: str | None) -> SponsorRecord | None:
     sponsors = _load()
     if not sponsors:
         return None
+    if is_school(company):
+        return _school_lookup(key, state)
     words = key.split()
     for size in range(len(words), 0, -1):
         prefix = " ".join(words[:size])
@@ -193,6 +259,7 @@ def build_sponsor_csv(xlsx_paths: list[Path], out_path: Path) -> dict[str, int]:
         raise RuntimeError('openpyxl is required: pip install -e ".[data]"') from exc
 
     names: dict[str, Counter] = {}
+    states: dict[str, set[str]] = {}
     eng: Counter = Counter()
     total: Counter = Counter()
     rows_read = 0
@@ -213,6 +280,8 @@ def build_sponsor_csv(xlsx_paths: list[Path], out_path: Path) -> dict[str, int]:
                 employer_col = candidate
                 break
         soc_col = _find_col(headers, "SOC_CODE", exclude=("TITLE",))
+        # Employer state; some filings leave it blank, so fall back to the worksite state.
+        state_cols = [headers.index(c) for c in ("EMP_STATE", "PRIMARY_WORKSITE_STATE") if c in headers]
         if status_col is None or employer_col is None or soc_col is None:
             raise RuntimeError(
                 f"{path.name}: could not find CASE_STATUS / employer name / SOC code columns "
@@ -232,14 +301,21 @@ def build_sponsor_csv(xlsx_paths: list[Path], out_path: Path) -> dict[str, int]:
             soc = str(row[soc_col] or "").strip()
             if soc.startswith(ENGINEERING_SOC_PREFIXES):
                 eng[key] += 1
+                for col in state_cols:
+                    st = str(row[col] or "").strip().upper()
+                    if len(st) == 2:
+                        states.setdefault(key, set()).add(st)
+                        break
         wb.close()
     out_path.parent.mkdir(parents=True, exist_ok=True)
     kept = 0
     with out_path.open("w", encoding="utf-8", newline="") as handle:
         writer = csv.writer(handle)
-        writer.writerow(["employer_key", "employer", "engineering_certified", "total_certified"])
+        writer.writerow(["employer_key", "employer", "engineering_certified", "total_certified", "states"])
         for key, count in sorted(eng.items(), key=lambda kv: (-kv[1], kv[0])):
-            writer.writerow([key, names[key].most_common(1)[0][0], count, total[key]])
+            writer.writerow(
+                [key, names[key].most_common(1)[0][0], count, total[key], ";".join(sorted(states.get(key, ())))]
+            )
             kept += 1
     clear_cache()
     return {"rows_read": rows_read, "employers_certified": len(total), "engineering_sponsors": kept}

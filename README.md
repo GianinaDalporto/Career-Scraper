@@ -120,7 +120,9 @@ git add config/visa_sponsors.csv; git commit -m "Update PERM sponsor list"; git 
 ```
 
 US employers with green-card certifications for teaching / school-admin occupations then get a score
-boost and a "Green-card sponsor history" tag.
+boost and a "Green-card sponsor history" tag. The current list (FY2025–FY2026) has 2,937 employers.
+School districts only match in the same state, with the same district number, and never a private
+school with a similar name ("San Antonio ISD" is not "San Antonio Christian School").
 
 ## Filters
 

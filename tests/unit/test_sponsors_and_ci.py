@@ -142,3 +142,46 @@ def test_skip_in_ci_sources(monkeypatch):
     monkeypatch.setattr(registry, "get_settings", lambda: S("local"))
     assert len(registry.iter_adapters(pipeline="onsite", sources_config=cfg)) == 2
     assert registry.inactive_source_names(cfg) == {"off"}
+
+
+@pytest.fixture
+def school_csv(tmp_path, monkeypatch):
+    from job_scout.config import settings as settings_mod
+
+    cfg = tmp_path / "config"
+    cfg.mkdir()
+    (cfg / "visa_sponsors.csv").write_text(
+        "employer_key,employer,engineering_certified,total_certified,states\n"
+        "houston independent school district,Houston Independent School District,15,15,TX\n"
+        "san antonio christian school,San Antonio Christian School,1,1,TX\n"
+        "fort worth conservatory of music,Fort Worth Conservatory of Music,1,1,TX\n"
+        "laurens county school district 55,Laurens County School District 55,4,4,SC\n"
+        "dorchester school district four,Dorchester School District Four,2,2,SC\n"
+        "lee county school district,Lee County School District,6,6,FL\n"
+        "richland county school district one,Richland County School District One,58,58,SC\n",
+        encoding="utf-8",
+    )
+    real = settings_mod.get_settings()
+    monkeypatch.setattr(type(real), "config_dir", lambda self: cfg)
+    sponsors.clear_cache()
+    yield cfg
+    sponsors.clear_cache()
+
+
+def test_school_district_matches_isd_and_number_words(school_csv):
+    assert sponsors.lookup("Houston ISD", "TX").engineering_certified == 15
+    assert sponsors.lookup("Richland County School District 1", "SC").engineering_certified == 58
+
+
+@pytest.mark.parametrize(
+    "name,state",
+    [
+        ("San Antonio ISD", "TX"),  # a private school is not the district
+        ("Fort Worth ISD", "TX"),  # nor a music school
+        ("Laurens County School District 56", "SC"),  # different district number
+        ("Dorchester School District 2", "SC"),
+        ("Lee County Schools", "AL"),  # same county name, other state
+    ],
+)
+def test_school_district_false_matches_are_refused(school_csv, name, state):
+    assert sponsors.lookup(name, state) is None

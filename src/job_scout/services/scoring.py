@@ -40,7 +40,7 @@ def sponsor_history(job: CanonicalJobRecord):
     notes = (job.mobility.work_authorisation_notes or "").lower()
     if job.mobility.visa_sponsorship is False or job.mobility.citizenship_required or "u.s. person" in notes:
         return None
-    rec = lookup(job.company)
+    rec = lookup(job.company, job.region)
     return rec if rec and rec.engineering_certified > 0 else None
 
 
