@@ -411,6 +411,41 @@ def _extract_country_restrictions(blob: str) -> list[str]:
     return found
 
 
+_STATE_NAME_RE = "|".join(sorted((re.escape(n) for n in US_STATES), key=len, reverse=True))
+_STATE_ABBR_RE = "|".join(sorted(a.upper() for a in US_STATE_ABBRS if a != "dc"))
+_ONE_STATE = rf"(?:the state of )?(?P<state>{_STATE_NAME_RE}|(?-i:{_STATE_ABBR_RE}))"
+_RESIDENCY_PATTERNS = [
+    rf"\bmust (?:currently )?(?:reside|live|be (?:located|based|a resident)) (?:in|of|within) {_ONE_STATE}\b",
+    rf"\b(?:reside|residing|located|living|based) in {_ONE_STATE}\b[^.\n]{{0,25}}\b(?:required|only|is a requirement)",
+    rf"\b(?:open|available|limited|restricted) (?:only )?to (?:residents|candidates|applicants|those) "
+    rf"(?:of|in|living in|located in|residing in|who (?:live|reside) in) {_ONE_STATE}\b",
+    rf"\b{_ONE_STATE} residents? only\b",
+    rf"\bmust be an? {_ONE_STATE} resident\b",
+    rf"\bresidency in {_ONE_STATE} (?:is )?required\b",
+]
+_RESIDENCY = [re.compile(p, re.I) for p in _RESIDENCY_PATTERNS]
+
+
+def single_state_residency(text: str | None) -> str | None:
+    """Two-letter state when a (remote) advert is open only to residents of one US state.
+
+    "Must reside in Texas", "open to Georgia residents only", "must be a FL resident".
+    Remote state-employer jobs often say this because they only run payroll in that state.
+    """
+    blob = " ".join((text or "").split())
+    for pattern in _RESIDENCY:
+        found = pattern.search(blob)
+        if not found:
+            continue
+        state = found.group("state").lower()
+        abbr = US_STATES.get(state.replace("the state of ", "").strip()) or (
+            state.upper() if state in US_STATE_ABBRS else None
+        )
+        if abbr:
+            return abbr
+    return None
+
+
 def in_target_onsite_countries(country_code: str | None, profile: dict[str, Any]) -> bool:
     allowed = set((profile.get("geographic") or {}).get("onsite_hybrid_countries") or [])
     if not country_code:

@@ -44,7 +44,7 @@ Workflows: scrape (7× daily), digest (08:00 SAST), health.
 
 | Scrape run (SAST) | Sources (`run_group` in `config/sources.yaml`) |
 | --- | --- |
-| 00:30, 04:15 | `schoolspring_1` — SchoolSpring district boards in TN and AL |
+| 00:30, 04:15 | `schoolspring_1` — SchoolSpring district boards in TN and AL, and TeachGeorgia |
 | 02:30, 06:00 | `schoolspring_2` — SchoolSpring district boards in GA, TX and SC |
 | 10:00, 14:00, 22:00 | `main` — everything else (AppliTrack districts, Adzuna, remote boards, ATS employers) |
 
@@ -75,6 +75,21 @@ Secrets: see `docs/GITHUB_SECRETS.md`.
 - **Memphis-Shelby County Schools, TN** (`icims_schools`) via its iCIMS career portal.
 - **Fulton County Schools, GA** (`successfactors_schools`) via its SuccessFactors job feed, and
   **Atlanta Public Schools** in `applitrack_ga`.
+- **Georgia statewide** (`teachgeorgia`): the Georgia DOE's TeachGeorgia.org board (~370 jobs).
+  The site has no per-job links, so a job's link opens the board's search page.
+- **Alief ISD, TX** (an H-1B sponsor) in `schoolspring_tx_east`. Bibb County, GA is in `schoolspring_ga_south`.
+- Not covered: Tennessee's statewide board (Nimble Connect) has no public feed, and Cobb County's
+  PowerSchool ATS serves web browsers only. Most Tennessee districts are already covered above.
+
+## The morning email
+
+Counts, a link to the dashboard, and the top 15 new jobs grouped by state. Each job shows a start
+tag when the advert gives one: "Starts Jan 2027", "This year (2026-27)", "Next year (2027-28)" or
+"Hiring pool" (the dashboard shows the same tag). Jobs already listed in an earlier email are not repeated.
+
+Filters worth knowing (`config/profile.yaml`): bookkeeping, accounting and payroll titles are
+dropped, and remote jobs open only to residents of one US state are rejected
+(`geographic.remote.reject_single_state_residency`).
 
 ## Each scrape run
 

@@ -51,6 +51,8 @@ exclude_titles:
     - '\bintern\b|\binternship\b|\bstudent teach(er|ing)\b'
     # "Online tutor"-titled AI data-labelling gigs.
     - '\bai (model )?(evaluator|trainer|tutor)\b'
+    # Finance back-office posts (even "Accounting Clerk"): not admin-assistant work.
+    - '\bbook-?keep(er|ing)\b|\baccount(ing|ant)\b|\baccounts (payable|receivable)\b|\bpayroll\b|\bauditor\b'
   # Secondary-level and specialist-subject posts, unless the title also says elementary /
   # ESL or is an office job ("Classroom Teacher - Middle Grades Science" goes,
   # "Classroom Teacher - Elementary 3-5" and "Secretary - High School" stay).
@@ -207,6 +209,8 @@ geographic:
       - unknown
     # Nina is targeting the USA — US-only remote is desirable, not a reject.
     reject_us_only: false
+    # ...but remote jobs open only to residents of one state are dropped.
+    reject_single_state_residency: true
     reject_australia_only: true
     reject_europe_only: true
     reject_if_explicitly_excludes_south_africa: false

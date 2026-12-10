@@ -194,25 +194,62 @@ def _tile(label: str, value: object, *, fg: str, bg: str, border: str) -> str:
     """
 
 
+_STATE_NAMES: dict[str, str] = {}
+
+
+def place_group(job: CanonicalJobRecord) -> str:
+    """Email section a job is listed under: US state, "Remote", or the country."""
+    if job.work_mode == WorkMode.REMOTE:
+        return "Remote"
+    cc = (job.country_code or "").upper()
+    if cc == "US":
+        if not _STATE_NAMES:
+            from job_scout.services.geo import US_STATES
+
+            _STATE_NAMES.update({abbr: name.title() for name, abbr in US_STATES.items()})
+        region = (job.region or "").upper()
+        return _STATE_NAMES.get(region, "United States (state unknown)")
+    if cc == "ZA":
+        return "South Africa"
+    return job.country_code or "Other"
+
+
+def group_by_place(jobs: list[CanonicalJobRecord]) -> list[tuple[str, list[CanonicalJobRecord]]]:
+    """Keep score order inside each group; groups ordered by their best job."""
+    groups: dict[str, list[CanonicalJobRecord]] = {}
+    for job in jobs:
+        groups.setdefault(place_group(job), []).append(job)
+    return list(groups.items())
+
+
+def _job_row(job: CanonicalJobRecord) -> str:
+    from job_scout.services.start_dates import start_label_for
+
+    url = resolve_apply_url(job)
+    title = html.escape(job.title)
+    if url:
+        title = (
+            f'<a href="{html.escape(url, quote=True)}" '
+            f'style="color:#0f6b4c;text-decoration:none;font-weight:bold">{title}</a>'
+        )
+    visa = ' &middot; <span style="color:#0f6b4c">visa sponsor</span>' if _sponsor_stated(job) else ""
+    start = start_label_for(job)
+    start_html = f' &middot; <span style="color:#b45309">{html.escape(start)}</span>' if start else ""
+    score = job.fit_score if job.fit_score is not None else "-"
+    where = html.escape(job.city or job.location_text or job.work_mode.value)
+    return f"""<tr><td style="padding:9px 0;border-top:1px solid #e5e7eb;font-family:Arial,sans-serif;font-size:14px;color:#222">
+            <span style="display:inline-block;min-width:34px;font-weight:bold;color:#0f6b4c">{score}</span>{title}<br>
+            <span style="font-size:12px;color:#666;padding-left:38px">{html.escape(job.company or "Unknown")} &middot; {where}{visa}{start_html}</span>
+            </td></tr>"""
+
+
 def _top_rows(jobs: list[CanonicalJobRecord], limit: int) -> str:
     rows = []
-    for job in jobs[:limit]:
-        url = resolve_apply_url(job)
-        title = html.escape(job.title)
-        if url:
-            title = (
-                f'<a href="{html.escape(url, quote=True)}" '
-                f'style="color:#0f6b4c;text-decoration:none;font-weight:bold">{title}</a>'
-            )
-        visa = ' &middot; <span style="color:#0f6b4c">visa sponsor</span>' if _sponsor_stated(job) else ""
-        score = job.fit_score if job.fit_score is not None else "-"
-        where = html.escape(job.location_text or job.work_mode.value)
+    for place, group in group_by_place(jobs[:limit]):
         rows.append(
-            f"""<tr><td style="padding:9px 0;border-top:1px solid #e5e7eb;font-family:Arial,sans-serif;font-size:14px;color:#222">
-            <span style="display:inline-block;min-width:34px;font-weight:bold;color:#0f6b4c">{score}</span>{title}<br>
-            <span style="font-size:12px;color:#666;padding-left:38px">{html.escape(job.company or "Unknown")} &middot; {where}{visa}</span>
-            </td></tr>"""
+            f"""<tr><td style="padding:14px 0 2px;font-family:Arial,sans-serif;font-size:12px;font-weight:bold;letter-spacing:.04em;text-transform:uppercase;color:#1d4ed8">{html.escape(place)} &middot; {len(group)}</td></tr>"""
         )
+        rows.extend(_job_row(job) for job in group)
     return "".join(rows)
 
 
@@ -222,7 +259,7 @@ def render_digest_html(
     health: dict[str, Any],
     digest_date: date | None = None,
     dashboard_url: str = "",
-    top_n: int = 5,
+    top_n: int = 15,
 ) -> str:
     """Compact morning summary: counts plus a link to the dashboard. No long job lists."""
     digest_date = digest_date or utcnow().date()
@@ -263,7 +300,7 @@ def render_digest_html(
             if more > 0
             else ""
         )
-        top = f"""<h2 style="margin:22px 0 4px;font-family:Arial,sans-serif;font-size:15px;color:#1a1a1a">Top new matches</h2>
+        top = f"""<h2 style="margin:22px 0 4px;font-family:Arial,sans-serif;font-size:15px;color:#1a1a1a">Top {min(top_n, len(new_jobs))} new matches, by state</h2>
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0">{_top_rows(new_jobs, top_n)}</table>{more_html}"""
     else:
         top = '<p style="margin:18px 0 0;font-family:Arial,sans-serif;color:#555">No new matches since the last summary.</p>'

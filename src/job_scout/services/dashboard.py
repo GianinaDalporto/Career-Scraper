@@ -63,6 +63,8 @@ def _perm_count(job: CanonicalJobRecord) -> int:
 
 
 def job_to_card(job: CanonicalJobRecord) -> dict[str, Any]:
+    from job_scout.services.start_dates import start_label_for
+
     return {
         "id": job.canonical_fingerprint,
         "title": job.title,
@@ -78,6 +80,7 @@ def job_to_card(job: CanonicalJobRecord) -> dict[str, Any]:
         "firstSeen": job.first_seen_at.isoformat() if job.first_seen_at else None,
         "posted": job.date_posted.date().isoformat() if job.date_posted else None,
         "closing": job.closing_date.isoformat() if job.closing_date else None,
+        "start": start_label_for(job),
         "url": resolve_apply_url(job),
         "excerpt": job_excerpt(job, max_chars=260),
         "reasons": job.fit_reasons[:2],
@@ -182,6 +185,7 @@ select{padding:5px 8px;border-radius:8px;border:1px solid var(--line);background
 .tag.v-sponsors,.tag.v-green-card,.tag.v-history{background:var(--accent-soft);color:var(--accent);font-weight:600}
 .tag.v-no-sponsor,.tag.v-citizens-only{background:var(--bad-soft);color:var(--bad)}
 .tag.closing{background:var(--warn-soft);color:var(--warn)}
+.tag.start{background:var(--blue-soft);color:var(--blue)}
 .excerpt{margin:0 0 8px;font-size:14px}
 .more{border-bottom:1px dotted var(--muted);cursor:help}
 .why{margin:0 0 10px;font-size:13px;color:var(--muted)}
@@ -315,6 +319,7 @@ function card(j) {
   tags.push(`<span class="tag v-${j.visa}" ${j.perm ? `title="${j.perm} teaching/admin PERM certifications (US Dept. of Labor)"` : ""}>${esc(VISA[j.visa])}${j.perm ? ` (${j.perm})` : ""}</span>`);
   if (j.salary) tags.push(`<span class="tag">${esc(j.salary)}</span>`);
   if (j.closing) tags.push(`<span class="tag closing">Closes ${esc(fmtDate(j.closing))}</span>`);
+  if (j.start) tags.push(`<span class="tag start">${esc(j.start)}</span>`);
   const why = j.reasons && j.reasons.length ? `<p class="why">${esc(j.reasons.join(" · "))}</p>` : "";
   const isSeen = seen.has(j.id);
   const row = statuses.get(j.id);

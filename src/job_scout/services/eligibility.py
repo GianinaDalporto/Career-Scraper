@@ -9,7 +9,7 @@ from job_scout.config.settings import load_profile, load_salary_policy
 from job_scout.models.enums import RemoteScope, WorkMode
 from job_scout.models.job import FilterDecision, NormalisedJobRecord, SalarySnapshot
 from job_scout.services.fx import FxService
-from job_scout.services.geo import in_target_onsite_countries
+from job_scout.services.geo import in_target_onsite_countries, single_state_residency
 from job_scout.services.salary import lower_bound_monthly
 from job_scout.utils.dates import utcnow
 
@@ -136,6 +136,12 @@ def geographic_decision(job: NormalisedJobRecord, profile: dict[str, Any]) -> Fi
         remote_cfg = geo_cfg.get("remote") or {}
         if job.geo.remote_eligibility_unknown and remote_cfg.get("flag_unknown", True):
             flags.append("remote_eligibility_unknown")
+        # Remote jobs open only to residents of one US state (state payroll rules) cannot
+        # be done from abroad, or from another state after a visa move.
+        if remote_cfg.get("reject_single_state_residency", True):
+            state = single_state_residency(f"{job.title}\n{job.description}")
+            if state:
+                return FilterDecision(accepted=False, reasons=[f"remote_state_residents_only:{state}"])
         # US-only remote is often desirable for USA-bound candidates (Nina).
         if job.geo.remote_scope == RemoteScope.US_ONLY:
             if remote_cfg.get("reject_us_only", False):

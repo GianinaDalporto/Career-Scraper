@@ -44,7 +44,7 @@ def test_select_skips_already_notified_unchanged_from_main_list():
 
 def test_summary_email_is_compact_with_dashboard_link():
     jobs = []
-    for i in range(12):
+    for i in range(20):
         job = canonical_job(work_mode=WorkMode.ONSITE, title=f"Mechanical Engineer {i}", canonical_fingerprint=f"j{i}")
         job.fit_score = 90 - i
         job.fit_category = FitCategory.STRONG
@@ -62,11 +62,11 @@ def test_summary_email_is_compact_with_dashboard_link():
     assert "Open the jobs dashboard" in html
     assert "New matches" in html and "New in the US" in html and "Visa sponsors" in html
     assert "140" in html
-    # Only the top five are listed; the rest live on the dashboard.
+    # Only the top fifteen are listed; the rest live on the dashboard.
     assert 'href="https://example.com/job/0"' in html
-    assert 'href="https://example.com/job/4"' in html
-    assert 'href="https://example.com/job/5"' not in html
-    assert "+7 more on the dashboard" in html
+    assert 'href="https://example.com/job/14"' in html
+    assert 'href="https://example.com/job/15"' not in html
+    assert "+5 more on the dashboard" in html
     assert "viewport" in html
 
 
