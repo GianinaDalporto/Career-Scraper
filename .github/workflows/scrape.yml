@@ -8,7 +8,24 @@ on:
       timezone: "Africa/Johannesburg"
     - cron: "0 22 * * *"
       timezone: "Africa/Johannesburg"
+    # SchoolSpring district boards share one unreliable API, so they get their own runs at
+    # US night-time; each group runs twice so every board gets several chances a day.
+    # The 08:00 digest picks everything up from Supabase.
+    - cron: "30 0 * * *"
+      timezone: "Africa/Johannesburg"
+    - cron: "30 2 * * *"
+      timezone: "Africa/Johannesburg"
+    - cron: "15 4 * * *"
+      timezone: "Africa/Johannesburg"
+    - cron: "0 6 * * *"
+      timezone: "Africa/Johannesburg"
   workflow_dispatch:
+    inputs:
+      group:
+        description: "Sources to fetch (run_group in config/sources.yaml)"
+        type: choice
+        default: main
+        options: [main, schoolspring_1, schoolspring_2, all]
 
 concurrency:
   group: job-scout-scrape
@@ -20,11 +37,14 @@ permissions:
 jobs:
   scrape:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    # A run takes ~5-12 minutes; this is only a safety net.
+    timeout-minutes: 30
     env:
       JOB_SCOUT_ENV: github
       JOB_SCOUT_LOG_LEVEL: INFO
       JOB_SCOUT_USER_AGENT: JobScout/1.0 (personal job search; GitHub Actions)
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -34,9 +54,6 @@ jobs:
       - name: Install
         run: pip install -e .
       - name: Verify Supabase secrets
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
           if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
             echo "Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY repository secrets."
@@ -44,16 +61,61 @@ jobs:
           fi
           echo "Supabase secrets are present."
       - name: Health preflight
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: python -m job_scout health
+      - name: Pick source group
+        id: group
+        run: |
+          case "${{ github.event.schedule }}" in
+            "30 0 * * *"|"15 4 * * *") group=schoolspring_1 ;;
+            "30 2 * * *"|"0 6 * * *")  group=schoolspring_2 ;;
+            *)            group="${{ inputs.group || 'main' }}" ;;
+          esac
+          echo "Fetching source group: $group"
+          echo "group=$group" >> "$GITHUB_OUTPUT"
       - name: Scrape all pipelines
+        id: scrape
+        timeout-minutes: 18
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           USAJOBS_API_KEY: ${{ secrets.USAJOBS_API_KEY }}
           USAJOBS_USER_AGENT: ${{ secrets.USAJOBS_USER_AGENT }}
           ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}
           ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
-        run: python -m job_scout scrape
+        run: |
+          if [ "${{ steps.group.outputs.group }}" = "all" ]; then
+            python -m job_scout scrape
+          else
+            python -m job_scout scrape --group "${{ steps.group.outputs.group }}"
+          fi
+      - name: Remove closed jobs
+        if: always()
+        timeout-minutes: 5
+        # If the scrape did not finish, "not seen for 7 days" would wrongly delete live jobs.
+        run: python -m job_scout prune ${{ steps.scrape.outcome != 'success' && '--no-stale' || '' }}
+      - name: Build dashboard
+        if: always()
+        env:
+          # Public anon key: lets the dashboard sign you in and save application statuses.
+          # Row-level security keeps job_status private to your account.
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: python -m job_scout dashboard --out site
+      - name: Upload dashboard
+        if: always()
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy-dashboard:
+    needs: scrape
+    if: always() && needs.scrape.result != 'cancelled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v4

@@ -219,6 +219,12 @@ AU_STATES = {
 def country_from_text(text: str | None) -> str | None:
     if not text:
         return None
+    # "City, State, CC" (SuccessFactors / Workday style): the last part is an ISO country,
+    # so "Pune, MH, IN" is India, not Indiana.
+    parts = [p.strip() for p in text.split(",") if p.strip()]
+    if len(parts) >= 3 and re.fullmatch(r"[A-Za-z]{2}", parts[-1]):
+        code = parts[-1].upper()
+        return "GB" if code == "UK" else code
     key = normalise_key(text)
     for alias, code in sorted(COUNTRY_ALIASES.items(), key=lambda item: -len(item[0])):
         if re.search(rf"\b{re.escape(alias)}\b", key):
@@ -261,6 +267,16 @@ def region_from_text(text: str | None, country: str | None) -> str | None:
         return None
     key = normalise_key(text)
     if country == "US":
+        # "City, State[, Country]": read the comma parts from the right first, so a city
+        # such as "Mt. Juliet, Tennessee" is not read as Montana from its "Mt." prefix.
+        for part in reversed([normalise_key(p) for p in text.split(",")]):
+            if part in US_STATES:
+                return US_STATES[part]
+            if part in US_STATE_ABBRS:
+                return part.upper()
+        for name, abbr in US_STATES.items():
+            if name in key:
+                return abbr
         for name, abbr in US_STATES.items():
             if name in key or re.search(rf"\b{abbr.lower()}\b", key):
                 return abbr
@@ -456,6 +472,13 @@ def _apply_location_hint(snapshot: GeoSnapshot, raw: RawJobRecord) -> GeoSnapsho
             snapshot.country_name = hint_snap.country_name
         return snapshot
     # Campus / school name: keep posted label as city when present; borrow region/country.
+    # A bare campus label ("Montana Vista Elementary", "Washington Elementary") is not an
+    # address, so the district's own state wins over a state name read from it.
+    if "," not in str(raw.location_text or "") and hint_snap.region:
+        snapshot.region = hint_snap.region
+        if hint_snap.country_code:
+            snapshot.country_code = hint_snap.country_code
+            snapshot.country_name = hint_snap.country_name
     if not snapshot.country_code and hint_snap.country_code:
         snapshot.country_code = hint_snap.country_code
         snapshot.country_name = hint_snap.country_name
@@ -473,12 +496,19 @@ def geo_from_raw(raw: RawJobRecord, description: str) -> GeoSnapshot:
         raw.remote_countries,
         raw.timezone_restrictions,
     )
+    # A structured ISO country from the source beats parsing text: "Bangalore, in" and
+    # "Bogota, co" would otherwise read as Indiana and Colorado.
+    hinted = str((raw.raw_payload or {}).get("country_code") or "").strip().upper()
+    if re.fullmatch(r"[A-Z]{2}", hinted):
+        snapshot.country_code = "GB" if hinted == "UK" else hinted
+        snapshot.country_name = COUNTRY_NAMES.get(snapshot.country_code)
     if not snapshot.country_code:
         snapshot.country_code = country_from_text(raw.location_text)
         snapshot.country_name = COUNTRY_NAMES.get(snapshot.country_code or "")
     # DPSA / SA public-service posts are always ZA even when centre is "Head Office".
     if not snapshot.country_code and (
-        raw.source_name == "dpsa_circular"
+        raw.source_name in {"dpsa_circular", "dws_vacancies", "dpwi_vacancies"}
+        or raw.source_name.startswith("sa_pdf_boards")
         or (raw.source_preference == SourcePreference.GOVERNMENT and "south africa" in normalise_key(raw.company or ""))
     ):
         snapshot.country_code = "ZA"

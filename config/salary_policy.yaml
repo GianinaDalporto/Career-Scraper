@@ -1,4 +1,6 @@
-# Employer-published salary only. Never invent figures.
+# Employer-published salary only. Never invent figures. Never treat Glassdoor
+# or similar estimates as published salary. Jobs without a published salary are allowed
+# in every work mode; only a published salary below the floor rejects a job.
 
 currency_floors_monthly:
   USD: 2800
@@ -12,7 +14,8 @@ default_international_floor:
 no_maximum: true
 
 rules:
-  # Many US district ads omit salary; allow missing for onsite/hybrid and flag instead.
+  # Many US district ads omit salary; missing pay is flagged, not rejected, in every work mode.
+  # A published salary below the floor is still rejected.
   onsite_requires_published_salary: false
   hybrid_requires_published_salary: false
   remote_allows_missing_salary: true
@@ -21,7 +24,6 @@ rules:
   never_invent_missing_salary: true
   never_infer_from_glassdoor_or_estimates: true
   store_published_separately_from_estimates: true
-  flag_onsite_salary_not_published: true
 
 fx:
   provider: frankfurter

@@ -1,3 +1,5 @@
+from datetime import date, timedelta
+
 from job_scout.models.enums import PipelineName, WorkMode
 from job_scout.pipelines.common import run_pipeline
 from job_scout.adapters.mocks import MockApiAdapter
@@ -14,13 +16,17 @@ def test_end_to_end_fixture_pipeline_and_digest():
                 {
                     "id": "1",
                     "url": "https://example.com/1",
-                    "title": "Lead Mechanical Engineer",
-                    "company": "WaterCo",
-                    "description": "Fully remote worldwide. Dams, pipelines, pumps, QA/QC, FIDIC.",
+                    "title": "Online ESL Teacher",
+                    "company": "EdTech Co",
+                    "description": (
+                        "Fully remote, work from anywhere. Teach English (ESL / TEFL) to elementary "
+                        "students, grades 1-5, in live online classes. Lesson planning, phonics, "
+                        "literacy and classroom management."
+                    ),
                     "location": "Worldwide",
                     "work_mode": "remote",
                     "salary": None,
-                    "date": "2026-04-01",
+                    "date": (date.today() - timedelta(days=2)).isoformat(),
                 },
                 {
                     "id": "2",

@@ -12,14 +12,16 @@ Only curated tenants with non-empty JobID feeds should be enabled.
 
 from __future__ import annotations
 
+import contextvars
 import html as html_lib
 import logging
 import re
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
 from typing import Any, Iterable
 
 from job_scout.adapters.base import SourceAdapter
-from job_scout.adapters.http import HttpClient
+from job_scout.adapters.http import HttpClient, SourceBudgetExceeded
 from job_scout.models.enums import SourcePreference, SourceType
 from job_scout.models.job import RawJobRecord
 from job_scout.utils.dates import parse_datetime
@@ -65,9 +67,14 @@ _DETAIL_TITLE_HINTS = (
 )
 
 
+_WRITE_JOIN_RE = re.compile(r"'\)\s*;?\s*document\.write\('")
+
+
 def _unescape_feed(text: str) -> str:
-    # AppliTrack wraps markup in document.write('...'); quotes are backslash-escaped.
-    return text.replace("\\'", "'").replace('\\"', '"')
+    # AppliTrack wraps markup in document.write('...'); quotes are backslash-escaped, and long
+    # markup is split across consecutive document.write calls (even mid-title), so join them.
+    text = text.replace("\\'", "'").replace('\\"', '"')
+    return _WRITE_JOIN_RE.sub("", text)
 
 
 def extract_applitrack_jobs(html: str) -> list[dict[str, Any]]:
@@ -99,13 +106,17 @@ def extract_applitrack_jobs(html: str) -> list[dict[str, Any]]:
 def extract_applitrack_detail_text(html: str) -> str | None:
     """Best-effort plain text from an AppliTrack detail Output.asp page."""
     body = _unescape_feed(html)
-    if not _DETAIL_SECTION_RE.search(body):
-        return None
-    # Prefer content after the first recognised section heading through the footer-ish markers.
+    # Prefer content after the first recognised section heading through the footer-ish markers;
+    # many districts use plain "Qualifications:" text instead, so fall back to the posting body
+    # from its "JobID:" line.
     start = _DETAIL_SECTION_RE.search(body)
-    if not start:
-        return None
-    chunk = body[start.start() :]
+    if start:
+        chunk = body[start.start() :]
+    else:
+        idx = body.find("JobID:")
+        if idx < 0:
+            return None
+        chunk = body[idx:]
     for stopper in (
         "Email To A Friend",
         "Print Version",
@@ -124,6 +135,18 @@ def extract_applitrack_detail_text(html: str) -> str | None:
     return text[:12000]
 
 
+def _title_filter():
+    """Title-only family check from profile.yaml, so details are fetched for likely matches only."""
+    from job_scout.config.settings import load_profile
+    from job_scout.pipelines.common import is_family_relevant
+
+    try:
+        profile = load_profile()
+    except Exception:  # noqa: BLE001
+        return lambda _title: True
+    return lambda title: is_family_relevant(title, "", profile)
+
+
 def _wants_detail(title: str) -> bool:
     key = title.lower()
     return any(hint in key for hint in _DETAIL_TITLE_HINTS)
@@ -134,67 +157,88 @@ class AppliTrackAdapter(SourceAdapter):
     source_type = SourceType.HTML
     supported_regions = ("US",)
 
-    def fetch_jobs(self) -> Iterable[RawJobRecord]:
-        # Feeds are often multi-MB; allow a longer timeout than the global default.
-        client = HttpClient()
+    def _fetch_tenant(self, tenant: dict[str, Any], title_ok) -> list[RawJobRecord]:
+        """One district: list feed plus bounded detail fetches. Own HTTP client per thread."""
         delay = self.config.get("request_delay_seconds", 1.5)
+        # Feeds are often multi-MB; allow a longer timeout than the global default.
         timeout = float(self.config.get("request_timeout_seconds") or 90)
         max_detail = int(self.config.get("max_detail_fetches_per_tenant") or 40)
         fetch_details = bool(self.config.get("fetch_details", True))
+        slug = tenant.get("slug")
+        company = tenant.get("name") or slug
+        location_hint = tenant.get("location_hint")
+        out: list[RawJobRecord] = []
+        client = HttpClient()
         try:
-            for tenant in self.config.get("tenants") or []:
-                if tenant.get("enabled") is False:
-                    continue
-                slug = tenant.get("slug")
-                if not slug:
-                    continue
-                company = tenant.get("name") or slug
-                location_hint = tenant.get("location_hint")
-                url = (
-                    f"https://www.applitrack.com/{slug}/onlineapp/"
-                    f"jobpostings/Output.asp?all=1"
-                )
-                try:
-                    html = client.get_text(url, delay=delay, timeout=timeout)
-                except Exception:
-                    continue
-                detail_fetches = 0
-                for item in extract_applitrack_jobs(html):
-                    item["_company"] = company
-                    item["_slug"] = slug
-                    item["_location_hint"] = location_hint
-                    if (
-                        fetch_details
-                        and detail_fetches < max_detail
-                        and _wants_detail(str(item.get("title") or ""))
-                    ):
-                        detail_url = (
-                            f"https://www.applitrack.com/{slug}/onlineapp/jobpostings/"
-                            f"Output.asp?AppliTrackJobId={item['id']}"
-                            f"&AppliTrackLayoutMode=detail&AppliTrackViewPosting=1"
-                        )
-                        try:
-                            detail_html = client.get_text(
-                                detail_url, delay=delay, timeout=timeout
-                            )
-                            detail_text = extract_applitrack_detail_text(detail_html)
-                            if detail_text:
-                                item["description_text"] = detail_text
-                            # Missing / unparseable detail stays unknown — do not invent.
-                        except Exception as exc:  # noqa: BLE001
-                            logger.debug(
-                                "AppliTrack detail fetch failed slug=%s id=%s: %s",
-                                slug,
-                                item.get("id"),
-                                type(exc).__name__,
-                            )
-                        detail_fetches += 1
+            url = f"https://www.applitrack.com/{slug}/onlineapp/jobpostings/Output.asp?all=1"
+            try:
+                html = client.get_text(url, delay=delay, timeout=timeout)
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("AppliTrack feed failed %s: %s", slug, type(exc).__name__)
+                return out
+            detail_fetches = 0
+            for item in extract_applitrack_jobs(html):
+                item["_company"] = company
+                item["_slug"] = slug
+                item["_location_hint"] = location_hint
+                title = str(item.get("title") or "")
+                if (
+                    fetch_details
+                    and detail_fetches < max_detail
+                    and _wants_detail(title)
+                    and title_ok(title)
+                ):
+                    detail_url = (
+                        f"https://www.applitrack.com/{slug}/onlineapp/jobpostings/"
+                        f"Output.asp?AppliTrackJobId={item['id']}"
+                        f"&AppliTrackLayoutMode=detail&AppliTrackViewPosting=1"
+                    )
                     try:
-                        yield self.parse_job(item)
-                    except Exception:
-                        continue
+                        detail_html = client.get_text(detail_url, delay=delay, timeout=timeout)
+                        detail_text = extract_applitrack_detail_text(detail_html)
+                        if detail_text:
+                            item["description_text"] = detail_text
+                        # Missing / unparseable detail stays unknown — do not invent.
+                    except SourceBudgetExceeded:
+                        break
+                    except Exception as exc:  # noqa: BLE001
+                        logger.debug(
+                            "AppliTrack detail fetch failed slug=%s id=%s: %s",
+                            slug,
+                            item.get("id"),
+                            type(exc).__name__,
+                        )
+                    detail_fetches += 1
+                try:
+                    out.append(self.parse_job(item))
+                except Exception:  # noqa: BLE001
+                    continue
         finally:
             client.close()
+        return out
+
+    def fetch_jobs(self) -> Iterable[RawJobRecord]:
+        tenants = [
+            t for t in (self.config.get("tenants") or []) if t.get("enabled") is not False and t.get("slug")
+        ]
+        if not tenants:
+            return
+        title_ok = _title_filter() if self.config.get("title_prefilter", True) else (lambda _t: True)
+        workers = max(1, int(self.config.get("tenant_workers") or 4))
+        # Districts are independent, so a few run at once; each thread keeps the source's
+        # time budget (a ContextVar) by running in a copy of this context.
+        with ThreadPoolExecutor(max_workers=workers, thread_name_prefix="applitrack") as pool:
+            futures = [
+                pool.submit(contextvars.copy_context().run, self._fetch_tenant, tenant, title_ok)
+                for tenant in tenants
+            ]
+            for future in as_completed(futures):
+                try:
+                    records = future.result()
+                except Exception as exc:  # noqa: BLE001
+                    logger.warning("AppliTrack tenant failed: %s", type(exc).__name__)
+                    continue
+                yield from records
 
     def parse_job(self, payload: dict[str, Any]) -> RawJobRecord:
         slug = str(payload.get("_slug") or "")

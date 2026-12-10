@@ -52,15 +52,50 @@ def _title_excluded(title_key: str, profile: dict[str, Any]) -> bool:
     return False
 
 
+_EXCLUDE_CACHE: dict[tuple, tuple[list[re.Pattern[str]], list[str]]] = {}
+
+
+def title_excluded(title: str, profile: dict[str, Any]) -> bool:
+    """True for off-target titles: profile.yaml `exclude_titles` plus `hard_filters.reject_title_phrases`."""
+    spec = profile.get("exclude_titles") or {}
+    always_key = ("always", tuple(spec.get("always") or ()))
+    if always_key not in _EXCLUDE_CACHE:
+        _EXCLUDE_CACHE[always_key] = ([re.compile(p, re.I) for p in always_key[1]], [])
+    text = (title or "").lower()
+    if any(p.search(text) for p in _EXCLUDE_CACHE[always_key][0]):
+        return True
+    key = (tuple(spec.get("patterns") or ()), tuple(spec.get("keep_if_title_has") or ()))
+    if key not in _EXCLUDE_CACHE:
+        _EXCLUDE_CACHE[key] = ([re.compile(p, re.I) for p in key[0]], [k.lower() for k in key[1]])
+    patterns, keep = _EXCLUDE_CACHE[key]
+    if _title_excluded(normalise_key(title or ""), profile):
+        return True
+    if not any(p.search(text) for p in patterns):
+        return False
+    return not any(word in text for word in keep)
+
+
+def employer_excluded(company: str | None, profile: dict[str, Any]) -> bool:
+    """True for employers listed in profile.yaml `exclude_employers` (whole-word match)."""
+    name = normalise_key(company or "")
+    if not name:
+        return False
+    for blocked in profile.get("exclude_employers") or []:
+        key = normalise_key(blocked)
+        if key and re.search(rf"(^|\s){re.escape(key)}(\s|$)", name):
+            return True
+    return False
+
+
 def is_family_relevant(title: str, description: str, profile: dict[str, Any]) -> bool:
     """Match family titles against the job title; body keywords need multiple hits.
 
     Family titles must not match description prose alone (that admitted logistics
     and Spanish ads that mentioned "classroom teacher" only in the body).
     """
-    title_key = normalise_key(title)
-    if _title_excluded(title_key, profile):
+    if title_excluded(title, profile):
         return False
+    title_key = normalise_key(title)
     title_tokens = set(title_key.split())
     blob = normalise_key(f"{title} {description or ''}")
     for family in (profile.get("job_families") or {}).values():
@@ -139,6 +174,7 @@ def run_pipeline(
     repo: JobRepository,
     fx: FxService | None = None,
     expected_work_mode: WorkMode | None = None,
+    prefetched: dict[str, Any] | None = None,
 ) -> PipelineStats:
     profile = load_profile()
     policy = load_salary_policy()
@@ -153,8 +189,14 @@ def run_pipeline(
         source = adapter.source_name
         seen = 0
         parse_errors = 0
+        cached = (prefetched or {}).get(str(adapter.config.get("name") or source))
         try:
-            jobs = list(adapter.fetch_jobs())
+            if cached is not None:
+                if cached.error is not None:
+                    raise cached.error
+                jobs = cached.jobs
+            else:
+                jobs = list(adapter.fetch_jobs())
         except Exception as exc:  # noqa: BLE001
             stats.sources_failed += 1
             stats.failures.append(f"{source}: {exc}")
@@ -187,13 +229,19 @@ def run_pipeline(
             if expected_work_mode and normalised.work_mode == WorkMode.UNKNOWN:
                 stats.dropped_work_mode += 1
                 continue
-            if not is_family_relevant(normalised.title, normalised.description, profile):
+            if employer_excluded(normalised.company, profile) or not is_family_relevant(
+                normalised.title, normalised.description, profile
+            ):
                 stats.rejected += 1
                 continue
             stats.relevant += 1
             decision = apply_hard_filters(normalised, profile=profile, policy=policy, fx=fx)
             normalised.flags.extend(decision.flags)
             canonical = to_canonical(normalised)
+            # The link checker deleted this job as closed; don't resurrect it.
+            is_closed = getattr(repo, "is_closed", None)
+            if is_closed is not None and is_closed(canonical.canonical_fingerprint):
+                continue
             attach_usd(canonical, fx)
             if not decision.accepted:
                 canonical.rejected = True
@@ -206,6 +254,9 @@ def run_pipeline(
                 existing = repo.get_by_fingerprint(canonical.canonical_fingerprint)
                 # Never let a reject overwrite an accepted, scored row.
                 if existing and not existing.rejected and existing.fit_score is not None:
+                    continue
+                # Already stored as rejected for the same reasons: skip the round-trip.
+                if existing and existing.rejected and sorted(existing.rejection_reasons or []) == sorted(decision.reasons):
                     continue
                 repo.upsert_job(canonical, source_ref_from(normalised))
                 continue
@@ -238,6 +289,9 @@ def run_pipeline(
             if missing_critical:
                 record_parser_anomaly(repo, source, sorted(set(missing_critical)))
 
+    flush = getattr(repo, "flush", None)
+    if flush is not None:
+        flush()
     apply_ageing(repo)
     duration = time.perf_counter() - t0
     repo.record_scrape_run(

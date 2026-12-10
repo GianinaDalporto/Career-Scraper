@@ -11,6 +11,39 @@ from job_scout.models.job import CanonicalJobRecord, ScoreBreakdown
 from job_scout.utils.text import normalise_key
 
 
+def freshness_adjustment(job: CanonicalJobRecord, scoring: dict[str, Any]) -> tuple[int, str]:
+    """Small boost for new adverts, growing penalty for old ones (closing date resets the clock)."""
+    from job_scout.utils.dates import utcnow
+
+    cfg = scoring.get("freshness") or {}
+    if job.date_posted is None:
+        return 0, ""
+    if job.closing_date and job.closing_date >= utcnow().date():
+        return 0, ""  # still explicitly open
+    age = (utcnow() - job.date_posted).days
+    if age <= int(cfg.get("new_days", 7)):
+        return int(cfg.get("new_boost", 3)), f"Posted {max(age, 0)} day(s) ago: apply early."
+    if age > int(cfg.get("very_old_days", 60)):
+        return -int(cfg.get("very_old_penalty", 10)), f"Posted {age} days ago; may already be filled."
+    if age > int(cfg.get("old_days", 30)):
+        return -int(cfg.get("old_penalty", 4)), f"Posted {age} days ago."
+    return 0, ""
+
+
+def sponsor_history(job: CanonicalJobRecord):
+    """PERM sponsor record for a US job, unless the advert itself rules sponsorship out."""
+    from job_scout.services.sponsors import lookup
+
+    # Only US on-site/hybrid roles need a US visa; remote work from South Africa does not.
+    if (job.country_code or "").upper() != "US" or job.work_mode == WorkMode.REMOTE:
+        return None
+    notes = (job.mobility.work_authorisation_notes or "").lower()
+    if job.mobility.visa_sponsorship is False or job.mobility.citizenship_required or "u.s. person" in notes:
+        return None
+    rec = lookup(job.company)
+    return rec if rec and rec.engineering_certified > 0 else None
+
+
 def _hits(blob: str, phrases: list[str]) -> list[str]:
     found = []
     for phrase in phrases:
@@ -136,7 +169,7 @@ def score_job(
     elif job.work_mode == WorkMode.REMOTE and not job.salary.published:
         breakdown.compensation = 2.0
         concerns.append("Salary not published — allowed because the role is fully remote.")
-    elif "onsite_salary_not_published_flagged" in job.flags:
+    elif {"onsite_salary_not_published_allowed", "hybrid_salary_not_published_allowed"} & set(job.flags):
         breakdown.compensation = 1.0
         concerns.append("Onsite/hybrid salary not published — flagged for manual review.")
 
@@ -175,6 +208,17 @@ def score_job(
     if "international teacher" in notes:
         breakdown.international_mobility += float(
             (scoring.get("mobility_boost") or {}).get("international_teacher_program", 10)
+        )
+    sponsor = sponsor_history(job)
+    if sponsor is not None:
+        boosts = scoring.get("mobility_boost") or {}
+        strong = sponsor.engineering_certified >= 10
+        breakdown.international_mobility += float(
+            boosts.get("sponsor_history_strong", 8) if strong else boosts.get("sponsor_history", 5)
+        )
+        reasons.append(
+            f"{sponsor.employer} received {sponsor.engineering_certified} teaching/admin green-card (PERM) "
+            "certifications in the latest US Department of Labor data."
         )
     if job.mobility.relocation_assistance:
         breakdown.international_mobility += float((scoring.get("mobility_boost") or {}).get("relocation", 6))
@@ -262,6 +306,11 @@ def score_job(
     )
     if generalist and not subject_blocked and breakdown.sector >= 3 and breakdown.penalties < 10:
         score = max(score, 72)
+    # Freshness after the core-title floor so stale adverts sink even for ideal titles.
+    adjust, note = freshness_adjustment(job, scoring)
+    if adjust:
+        score = int(max(0, min(100, score + adjust)))
+        (reasons if adjust > 0 else concerns).append(note)
     job.fit_score = score
     job.fit_category = category_for(score, scoring)
     job.score_breakdown = breakdown

@@ -65,3 +65,28 @@ def test_applitrack_extract_and_parse_fixture():
         assert "applitrack.com/fortworth" in job.apply_url
         assert "AppliTrackJobId=" in job.apply_url
     assert jobs[0].work_mode_hint == "onsite"
+
+
+def test_applitrack_title_split_across_document_write_calls():
+    from job_scout.adapters.ats.applitrack import extract_applitrack_jobs
+
+    html = (
+        "document.write('<td id=\\'wrapword\\'>KG Teacher, Samuel W. Houston ');"
+        " document.write('Elementary</td><li>JobID: 77</li></ul>');"
+    )
+    jobs = extract_applitrack_jobs(html)
+    assert [j["title"] for j in jobs] == ["KG Teacher, Samuel W. Houston Elementary"]
+
+
+def test_applitrack_detail_text_without_bold_section_headings():
+    from job_scout.adapters.ats.applitrack import extract_applitrack_detail_text
+
+    body = (
+        "document.write('<div>2nd Grade Teacher JobID: 523 Position Type: Elementary School Teaching"
+        " Primary Purpose: Provide students with appropriate learning activities in the core academic"
+        " subject area assigned. Qualifications: Bachelor\\'s degree and a valid Texas teaching"
+        " certificate.</div> Email To A Friend Print Version ');"
+    )
+    text = extract_applitrack_detail_text(body)
+    assert text and text.startswith("JobID: 523")
+    assert "Texas teaching certificate" in text and "Email To A Friend" not in text
