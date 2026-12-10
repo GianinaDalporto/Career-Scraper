@@ -209,25 +209,504 @@ sources:
     request_timeout_seconds: 90
     request_delay_seconds: 1.5
     tenants:
-      - name: Fort Worth ISD
-        slug: fortworth
-        location_hint: Fort Worth, TX, United States
-      - name: Gwinnett County Public Schools
-        slug: gwinnett
-        location_hint: Gwinnett County, GA, United States
       - name: Jefferson County Public Schools
         slug: jefferson
         location_hint: Louisville, KY, United States
-      - name: Lewisville ISD
-        slug: lisd
-        location_hint: Lewisville, TX, United States
     notes: >
       Frontline AppliTrack Output.asp HTML feed (document.write). Only curated
       tenants with non-empty JobID lists — OCPS and many other slugs return empty scaffolds.
       Identity is AppliTrackJobId (preserved in canonical URLs). Optional bounded detail
-      fetches enrich descriptions; failures leave description unknown.
+      fetches enrich descriptions; failures leave description unknown. Districts in the
+      target states are split into the applitrack_* sources below (one time budget each);
+      "lisd" is Laredo ISD (it was mislabelled Lewisville ISD) and now sits in applitrack_tx_south.
     fetch_details: true
-    max_detail_fetches_per_tenant: 40
+    max_detail_fetches_per_tenant: 15
+
+  applitrack_tx_north:
+    enabled: true
+    adapter: job_scout.adapters.ats.applitrack:AppliTrackAdapter
+    source_type: html
+    pipelines: [hybrid, onsite]
+    regions: [US]
+    coverage: {remote: false, hybrid: false, onsite: true}
+    preference: employer_career
+    free: true
+    auth_required: false
+    javascript_required: false
+    salary_often_available: false
+    request_timeout_seconds: 90
+    request_delay_seconds: 1.5
+    tenant_workers: 3
+    fetch_details: true
+    max_detail_fetches_per_tenant: 15
+    # North / Central Texas: 17 district boards (verified live 2026-12-10).
+    tenants:
+      - {name: "Plano ISD", slug: pisd, location_hint: "Plano, TX, United States"}
+      - {name: "Hearne ISD", slug: hearneisd, location_hint: "Hearne, TX, United States"}
+      - {name: "Huntsville ISD", slug: huntsvilleisd, location_hint: "Huntsville, TX, United States"}
+      - {name: "Abilene ISD", slug: abileneisd, location_hint: "Abilene, TX, United States"}
+      - {name: "Everman ISD", slug: everman, location_hint: "Everman, TX, United States"}
+      - {name: "Taylor Independent School District", slug: TaylorISD, location_hint: "Taylor, TX, United States"}
+      - {name: "Forney Independent School District", slug: forneyisd, location_hint: "Forney, TX, United States"}
+      - {name: "Greenville Independent School District", slug: greenvilleisd, location_hint: "Greenville, TX, United States"}
+      - {name: "Fort Worth ISD", slug: fortworth, location_hint: "Fort Worth, TX, United States"}
+      - {name: "Waco ISD", slug: wacoisd, location_hint: "Waco, TX, United States"}
+      - {name: "Garland Independent School District", slug: garlandisd, location_hint: "Garland, TX, United States"}
+      - {name: "Mesquite ISD", slug: mesquiteisd, location_hint: "Mesquite, TX, United States"}
+      - {name: "Arlington ISD", slug: arlingtonisd, location_hint: "Arlington, TX, United States"}
+      - {name: "Lancaster Independent School District", slug: lancasterisd, location_hint: "Lancaster, TX, United States"}
+      - {name: "Crowley ISD", slug: crowley, location_hint: "Crowley, TX, United States"}
+      - {name: "Bryan Independent School District", slug: bryanisd, location_hint: "Bryan, TX, United States"}
+      - {name: "Carrollton - Farmers Branch ISD", slug: cfbisd, location_hint: "Carrollton, TX, United States"}
+    notes: >
+      Frontline AppliTrack Output.asp feeds, North / Central Texas. Districts are fetched three at a
+      time; job details only for titles that match the profile's job families.
+
+  applitrack_tx_south:
+    enabled: true
+    adapter: job_scout.adapters.ats.applitrack:AppliTrackAdapter
+    source_type: html
+    pipelines: [hybrid, onsite]
+    regions: [US]
+    coverage: {remote: false, hybrid: false, onsite: true}
+    preference: employer_career
+    free: true
+    auth_required: false
+    javascript_required: false
+    salary_often_available: false
+    request_timeout_seconds: 90
+    request_delay_seconds: 1.5
+    tenant_workers: 3
+    fetch_details: true
+    max_detail_fetches_per_tenant: 15
+    # Houston, Austin, San Antonio, South & West Texas: 17 district boards (verified live 2026-12-10).
+    tenants:
+      - {name: "Houston ISD", slug: devhoustonisd, location_hint: "Houston, TX, United States"}
+      - {name: "Education Service Center Region 13", slug: region13, location_hint: "Austin, TX, United States"}
+      - {name: "Laredo Independent School District", slug: lisd, location_hint: "Laredo, TX, United States"}
+      - {name: "Clint ISD", slug: clintweb, location_hint: "El Paso, TX, United States"}
+      - {name: "Austin Independent School District", slug: austin, location_hint: "Austin, TX, United States"}
+      - {name: "Pasadena Independent School District", slug: pasadenaisd, location_hint: "Pasadena, TX, United States"}
+      - {name: "Aldine ISD", slug: aldineisd, location_hint: "Houston, TX, United States"}
+      - {name: "Alvin ISD", slug: alvinisd, location_hint: "Alvin, TX, United States"}
+      - {name: "Spring Branch ISD", slug: springbranchisd, location_hint: "Houston, TX, United States"}
+      - {name: "East Central ISD", slug: eastcentral, location_hint: "San Antonio, TX, United States"}
+      - {name: "Klein Independent School District", slug: kleinisd, location_hint: "Klein, TX, United States"}
+      - {name: "San Antonio Independent School District", slug: saisd, location_hint: "San Antonio, TX, United States"}
+      - {name: "Leander Independent School District", slug: leander, location_hint: "Leander, TX, United States"}
+      - {name: "Pflugerville ISD", slug: pflugerville, location_hint: "Pflugerville, TX, United States"}
+      - {name: "Humble Independent School District", slug: humbleisd, location_hint: "Humble, TX, United States"}
+      - {name: "Corpus Christi Independent School District", slug: ccisd, location_hint: "Corpus Christi, TX, United States"}
+      - {name: "Johnson City ISD", slug: johnsoncity, location_hint: "Johnson City, TX, United States"}
+    notes: >
+      Frontline AppliTrack Output.asp feeds, Houston, Austin, San Antonio, South & West Texas. Districts are fetched three at a
+      time; job details only for titles that match the profile's job families.
+
+  applitrack_ga:
+    enabled: true
+    adapter: job_scout.adapters.ats.applitrack:AppliTrackAdapter
+    source_type: html
+    pipelines: [hybrid, onsite]
+    regions: [US]
+    coverage: {remote: false, hybrid: false, onsite: true}
+    preference: employer_career
+    free: true
+    auth_required: false
+    javascript_required: false
+    salary_often_available: false
+    request_timeout_seconds: 90
+    request_delay_seconds: 1.5
+    tenant_workers: 3
+    fetch_details: true
+    max_detail_fetches_per_tenant: 15
+    # Georgia: 15 district boards (verified live 2026-12-10).
+    tenants:
+      - {name: "Gwinnett County Public Schools", slug: gwinnett, location_hint: "Suwanee, GA, United States"}
+      - {name: "DeKalb County School District", slug: dekalbschoolsga, location_hint: "Stone Mountain, GA, United States"}
+      - {name: "Glynn County School System", slug: glynnco, location_hint: "Brunswick, GA, United States"}
+      - {name: "Chattahoochee County School District", slug: chattco, location_hint: "Cusseta, GA, United States"}
+      - {name: "Hall County Schools", slug: hallcounty, location_hint: "Gainesville, GA, United States"}
+      - {name: "Whitfield County Schools", slug: whitfield, location_hint: "Dalton, GA, United States"}
+      - {name: "Butts County Schools", slug: butts, location_hint: "Jackson, GA, United States"}
+      - {name: "Habersham County Schools", slug: habershamschools, location_hint: "Clarkesville, GA, United States"}
+      - {name: "Forsyth County School District", slug: forsyth, location_hint: "Cumming, GA, United States"}
+      - {name: "Lamar County Schools", slug: lamar, location_hint: "Barnesville, GA, United States"}
+      - {name: "Calhoun City Schools", slug: calhounschools, location_hint: "Calhoun, GA, United States"}
+      - {name: "Sumter County Schools", slug: sumtercounty, location_hint: "Americus, GA, United States"}
+      - {name: "Georgia Cyber Academy", slug: georgiacyber, location_hint: "Atlanta, GA, United States"}
+      - {name: "Gainesville City School District", slug: gcssk12, location_hint: "Gainesville, GA, United States"}
+      - {name: "Rockdale County Public Schools", slug: rockdale, location_hint: "Conyers, GA, United States"}
+    notes: >
+      Frontline AppliTrack Output.asp feeds, Georgia. Districts are fetched three at a
+      time; job details only for titles that match the profile's job families.
+
+  applitrack_sc:
+    enabled: true
+    adapter: job_scout.adapters.ats.applitrack:AppliTrackAdapter
+    source_type: html
+    pipelines: [hybrid, onsite]
+    regions: [US]
+    coverage: {remote: false, hybrid: false, onsite: true}
+    preference: employer_career
+    free: true
+    auth_required: false
+    javascript_required: false
+    salary_often_available: false
+    request_timeout_seconds: 90
+    request_delay_seconds: 1.5
+    tenant_workers: 3
+    fetch_details: true
+    max_detail_fetches_per_tenant: 15
+    # South Carolina: 19 district boards (verified live 2026-12-10).
+    tenants:
+      - {name: "Charleston County School District", slug: ccsdschools, location_hint: "Charleston, SC, United States"}
+      - {name: "Richland County School District One", slug: richlandone, location_hint: "Columbia, SC, United States"}
+      - {name: "Berkeley County School District", slug: bcsdschools, location_hint: "Moncks Corner, SC, United States"}
+      - {name: "Fairfield County School District", slug: fairfieldsc, location_hint: "Winnsboro, SC, United States"}
+      - {name: "Beaufort County School District", slug: beaufort, location_hint: "Beaufort, SC, United States"}
+      - {name: "Cherokee County School District", slug: cherokeeone, location_hint: "Gaffney, SC, United States"}
+      - {name: "Abbeville County School District", slug: acsdsc, location_hint: "Abbeville, SC, United States"}
+      - {name: "Dorchester School District 2", slug: dorchester, location_hint: "Summerville, SC, United States"}
+      - {name: "Dorchester County School District 04", slug: dorchester4k12, location_hint: "Saint George, SC, United States"}
+      - {name: "Saluda County School District", slug: saludaschools, location_hint: "Saluda, SC, United States"}
+      - {name: "Lexington School District Two", slug: lex2k12, location_hint: "West Columbia, SC, United States"}
+      - {name: "Lexington County School District One", slug: lexington1, location_hint: "Lexington, SC, United States"}
+      - {name: "Laurens County School District 56", slug: lcsd56, location_hint: "Clinton, SC, United States"}
+      - {name: "Marion County School District", slug: marion, location_hint: "Marion, SC, United States"}
+      - {name: "Anderson School District 2", slug: anderson2, location_hint: "Honea Path, SC, United States"}
+      - {name: "Horry County Schools", slug: horry, location_hint: "Conway, SC, United States"}
+      - {name: "Kershaw County School District", slug: kershaw, location_hint: "Camden, SC, United States"}
+      - {name: "Chesterfield County Public Schools", slug: chesterfield, location_hint: "Chesterfield, SC, United States"}
+      - {name: "Darlington County School District", slug: darlington, location_hint: "Darlington, SC, United States"}
+    notes: >
+      Frontline AppliTrack Output.asp feeds, South Carolina. Districts are fetched three at a
+      time; job details only for titles that match the profile's job families.
+
+  applitrack_tn_al:
+    enabled: true
+    adapter: job_scout.adapters.ats.applitrack:AppliTrackAdapter
+    source_type: html
+    pipelines: [hybrid, onsite]
+    regions: [US]
+    coverage: {remote: false, hybrid: false, onsite: true}
+    preference: employer_career
+    free: true
+    auth_required: false
+    javascript_required: false
+    salary_often_available: false
+    request_timeout_seconds: 90
+    request_delay_seconds: 1.5
+    tenant_workers: 3
+    fetch_details: true
+    max_detail_fetches_per_tenant: 15
+    # Tennessee + Alabama: 9 district boards (verified live 2026-12-10).
+    tenants:
+      - {name: "Washington County TN School District", slug: wcde, location_hint: "Jonesborough, TN, United States"}
+      - {name: "Cocke County School District", slug: cockecountyschools, location_hint: "Newport, TN, United States"}
+      - {name: "Morgan County Schools", slug: mcsed, location_hint: "Wartburg, TN, United States"}
+      - {name: "Bradley County Schools", slug: bradleyschools, location_hint: "Cleveland, TN, United States"}
+      - {name: "Blount County Board of Education", slug: blountk12, location_hint: "Maryville, TN, United States"}
+      - {name: "McMinn County School District", slug: mcminnk12, location_hint: "Athens, TN, United States"}
+      - {name: "Hamblen County School District", slug: hcboe, location_hint: "Morristown, TN, United States"}
+      - {name: "Athens City Schools", slug: athenscityschools, location_hint: "Athens, TN, United States"}
+      - {name: "Alabama Association of School Boards", slug: alabamaschoolboards, location_hint: "Montgomery, AL, United States"}
+    notes: >
+      Frontline AppliTrack Output.asp feeds, Tennessee + Alabama. Districts are fetched three at a
+      time; job details only for titles that match the profile's job families.
+
+  schoolspring_tn_east:
+    enabled: true
+    adapter: job_scout.adapters.ats.schoolspring:SchoolSpringAdapter
+    source_type: ats
+    pipelines: [hybrid, onsite]
+    regions: [US]
+    coverage: {remote: false, hybrid: false, onsite: true}
+    preference: employer_ats
+    free: true
+    auth_required: false
+    javascript_required: false
+    salary_often_available: true
+    # The SchoolSpring API is slow and erratic (0.2-60 s per call, random 500/504), so each
+    # source holds ~5 boards, reads 3 at a time and gets a longer time budget.
+    # Fetched in its own scheduled run (scrape --group), not with the daytime sources.
+    run_group: schoolspring_1
+    time_budget_seconds: 600
+    request_timeout_seconds: 12  # a slow first query is retried, and is then fast
+    request_delay_seconds: 1.0
+    board_workers: 3
+    page_size: 25
+    max_pages: 4
+    max_detail_fetches_per_board: 10
+    max_job_age_days: 90
+    # Tennessee (East) (verified live 2026-12-10).
+    boards:
+      - {name: "Jefferson County Schools", domain: jcschoolstn, location_hint: "Dandridge, TN, United States"}
+      - {name: "Bristol Tennessee City Schools", domain: btcs, location_hint: "Bristol, TN, United States"}
+      - {name: "Johnson County Schools", domain: jocoed, location_hint: "Mountain City, TN, United States"}
+      - {name: "Oak Ridge Schools", domain: ortn, location_hint: "Oak Ridge, TN, United States"}
+      - {name: "Greeneville City Schools", domain: gcschools, location_hint: "Greeneville, TN, United States"}
+      - {name: "Anderson County Schools", domain: acsd, location_hint: "Clinton, TN, United States"}
+      - {name: "Maryville City Schools", domain: mcsd, location_hint: "Maryville, TN, United States"}
+    notes: PowerSchool SchoolSpring (formerly TalentEd / tedk12.com) public JSON API, Tennessee (East).
+
+  schoolspring_tn_middle:
+    enabled: true
+    adapter: job_scout.adapters.ats.schoolspring:SchoolSpringAdapter
+    source_type: ats
+    pipelines: [hybrid, onsite]
+    regions: [US]
+    coverage: {remote: false, hybrid: false, onsite: true}
+    preference: employer_ats
+    free: true
+    auth_required: false
+    javascript_required: false
+    salary_often_available: true
+    # The SchoolSpring API is slow and erratic (0.2-60 s per call, random 500/504), so each
+    # source holds ~5 boards, reads 3 at a time and gets a longer time budget.
+    # Fetched in its own scheduled run (scrape --group), not with the daytime sources.
+    run_group: schoolspring_1
+    time_budget_seconds: 600
+    request_timeout_seconds: 12  # a slow first query is retried, and is then fast
+    request_delay_seconds: 1.0
+    board_workers: 3
+    page_size: 25
+    max_pages: 4
+    max_detail_fetches_per_board: 10
+    max_job_age_days: 90
+    # Tennessee (Middle) (verified live 2026-12-10).
+    boards:
+      - {name: "Wilson County Schools", domain: wcschools, location_hint: "Lebanon, TN, United States"}
+      - {name: "Lebanon Special School District", domain: lssd, location_hint: "Lebanon, TN, United States"}
+      - {name: "Trousdale County Schools", domain: trousdale, location_hint: "Hartsville, TN, United States"}
+      - {name: "Giles County Schools", domain: gcboe, location_hint: "Pulaski, TN, United States"}
+      - {name: "Cannon County Schools", domain: ccstn, location_hint: "Woodbury, TN, United States"}
+    notes: PowerSchool SchoolSpring (formerly TalentEd / tedk12.com) public JSON API, Tennessee (Middle).
+
+  schoolspring_tn_west:
+    enabled: true
+    adapter: job_scout.adapters.ats.schoolspring:SchoolSpringAdapter
+    source_type: ats
+    pipelines: [hybrid, onsite]
+    regions: [US]
+    coverage: {remote: false, hybrid: false, onsite: true}
+    preference: employer_ats
+    free: true
+    auth_required: false
+    javascript_required: false
+    salary_often_available: true
+    # The SchoolSpring API is slow and erratic (0.2-60 s per call, random 500/504), so each
+    # source holds ~5 boards, reads 3 at a time and gets a longer time budget.
+    # Fetched in its own scheduled run (scrape --group), not with the daytime sources.
+    run_group: schoolspring_1
+    time_budget_seconds: 600
+    request_timeout_seconds: 12  # a slow first query is retried, and is then fast
+    request_delay_seconds: 1.0
+    board_workers: 3
+    page_size: 25
+    max_pages: 4
+    max_detail_fetches_per_board: 10
+    max_job_age_days: 90
+    # Tennessee (West / Clarksville) (verified live 2026-12-10).
+    boards:
+      - {name: "Haywood County Schools", domain: haywoodschools, location_hint: "Brownsville, TN, United States"}
+      - {name: "Crockett County Schools", domain: crockett, location_hint: "Alamo, TN, United States"}
+      - {name: "Weakley County Schools", domain: weakley, location_hint: "Dresden, TN, United States"}
+      - {name: "Clarksville-Montgomery County Schools", domain: cmcss, location_hint: "Clarksville, TN, United States"}
+    notes: PowerSchool SchoolSpring (formerly TalentEd / tedk12.com) public JSON API, Tennessee (West / Clarksville).
+
+  schoolspring_ga_north:
+    enabled: true
+    adapter: job_scout.adapters.ats.schoolspring:SchoolSpringAdapter
+    source_type: ats
+    pipelines: [hybrid, onsite]
+    regions: [US]
+    coverage: {remote: false, hybrid: false, onsite: true}
+    preference: employer_ats
+    free: true
+    auth_required: false
+    javascript_required: false
+    salary_often_available: true
+    # The SchoolSpring API is slow and erratic (0.2-60 s per call, random 500/504), so each
+    # source holds ~5 boards, reads 3 at a time and gets a longer time budget.
+    # Fetched in its own scheduled run (scrape --group), not with the daytime sources.
+    run_group: schoolspring_2
+    time_budget_seconds: 600
+    request_timeout_seconds: 12  # a slow first query is retried, and is then fast
+    request_delay_seconds: 1.0
+    board_workers: 3
+    page_size: 25
+    max_pages: 4
+    max_detail_fetches_per_board: 10
+    max_job_age_days: 90
+    # Georgia (Atlanta / North) (verified live 2026-12-10).
+    boards:
+      - {name: "Cherokee County School District", domain: cherokeega, location_hint: "Canton, GA, United States"}
+      - {name: "Clayton County Public Schools", domain: claytoncounty, location_hint: "Jonesboro, GA, United States"}
+      - {name: "Clarke County School District", domain: clarke, location_hint: "Athens, GA, United States"}
+      - {name: "Stephens County Schools", domain: stephenscountyschools, location_hint: "Toccoa, GA, United States"}
+    notes: PowerSchool SchoolSpring (formerly TalentEd / tedk12.com) public JSON API, Georgia (Atlanta / North).
+
+  schoolspring_ga_south:
+    enabled: true
+    adapter: job_scout.adapters.ats.schoolspring:SchoolSpringAdapter
+    source_type: ats
+    pipelines: [hybrid, onsite]
+    regions: [US]
+    coverage: {remote: false, hybrid: false, onsite: true}
+    preference: employer_ats
+    free: true
+    auth_required: false
+    javascript_required: false
+    salary_often_available: true
+    # The SchoolSpring API is slow and erratic (0.2-60 s per call, random 500/504), so each
+    # source holds ~5 boards, reads 3 at a time and gets a longer time budget.
+    # Fetched in its own scheduled run (scrape --group), not with the daytime sources.
+    run_group: schoolspring_2
+    time_budget_seconds: 600
+    request_timeout_seconds: 12  # a slow first query is retried, and is then fast
+    request_delay_seconds: 1.0
+    board_workers: 3
+    page_size: 25
+    max_pages: 4
+    max_detail_fetches_per_board: 10
+    max_job_age_days: 90
+    # Georgia (Macon / Augusta / Coast) (verified live 2026-12-10).
+    boards:
+      - {name: "Bibb County School District", domain: bcsdk12, location_hint: "Macon, GA, United States"}
+      - {name: "Richmond County School System", domain: richmond, location_hint: "Augusta, GA, United States"}
+      - {name: "Liberty County Schools", domain: libertyga, location_hint: "Hinesville, GA, United States"}
+      - {name: "Savannah-Chatham County Public Schools", domain: sccpss, location_hint: "Savannah, GA, United States"}
+      - {name: "Bulloch County Schools", domain: bullochschools, location_hint: "Statesboro, GA, United States"}
+    notes: PowerSchool SchoolSpring (formerly TalentEd / tedk12.com) public JSON API, Georgia (Macon / Augusta / Coast).
+
+  schoolspring_tx_east:
+    enabled: true
+    adapter: job_scout.adapters.ats.schoolspring:SchoolSpringAdapter
+    source_type: ats
+    pipelines: [hybrid, onsite]
+    regions: [US]
+    coverage: {remote: false, hybrid: false, onsite: true}
+    preference: employer_ats
+    free: true
+    auth_required: false
+    javascript_required: false
+    salary_often_available: true
+    # The SchoolSpring API is slow and erratic (0.2-60 s per call, random 500/504), so each
+    # source holds ~5 boards, reads 3 at a time and gets a longer time budget.
+    # Fetched in its own scheduled run (scrape --group), not with the daytime sources.
+    run_group: schoolspring_2
+    time_budget_seconds: 600
+    request_timeout_seconds: 12  # a slow first query is retried, and is then fast
+    request_delay_seconds: 1.0
+    board_workers: 3
+    page_size: 25
+    max_pages: 4
+    max_detail_fetches_per_board: 10
+    max_job_age_days: 90
+    # Texas (Houston / East / Northeast) (verified live 2026-12-10).
+    boards:
+      - {name: "Spring ISD", domain: springisd, location_hint: "Houston, TX, United States"}
+      - {name: "ESC Region 11 district consortium (North Texas)", domain: region11, location_hint: "Fort Worth, TX, United States"}
+      - {name: "ESC Region 7 consortium (East Texas)", domain: region7, location_hint: "Kilgore, TX, United States"}
+      - {name: "ESC Region 8 consortium (Northeast Texas)", domain: esc8, location_hint: "Pittsburg, TX, United States"}
+      - {name: "Texarkana ISD", domain: txkisd, location_hint: "Texarkana, TX, United States"}
+    notes: PowerSchool SchoolSpring (formerly TalentEd / tedk12.com) public JSON API, Texas (Houston / East / Northeast).
+
+  schoolspring_tx_south:
+    enabled: true
+    adapter: job_scout.adapters.ats.schoolspring:SchoolSpringAdapter
+    source_type: ats
+    pipelines: [hybrid, onsite]
+    regions: [US]
+    coverage: {remote: false, hybrid: false, onsite: true}
+    preference: employer_ats
+    free: true
+    auth_required: false
+    javascript_required: false
+    salary_often_available: true
+    # The SchoolSpring API is slow and erratic (0.2-60 s per call, random 500/504), so each
+    # source holds ~5 boards, reads 3 at a time and gets a longer time budget.
+    # Fetched in its own scheduled run (scrape --group), not with the daytime sources.
+    run_group: schoolspring_2
+    time_budget_seconds: 600
+    request_timeout_seconds: 12  # a slow first query is retried, and is then fast
+    request_delay_seconds: 1.0
+    board_workers: 3
+    page_size: 25
+    max_pages: 4
+    max_detail_fetches_per_board: 10
+    max_job_age_days: 90
+    # Texas (Hill Country / San Antonio / Rio Grande Valley) (verified live 2026-12-10).
+    boards:
+      - {name: "Dripping Springs ISD", domain: dsisdtx, location_hint: "Dripping Springs, TX, United States"}
+      - {name: "Boerne ISD", domain: boerneisd, location_hint: "Boerne, TX, United States"}
+      - {name: "Pharr-San Juan-Alamo ISD", domain: pharrsanjuantx, location_hint: "Pharr, TX, United States"}
+      - {name: "Southside ISD", domain: southsideisd, location_hint: "San Antonio, TX, United States"}
+    notes: PowerSchool SchoolSpring (formerly TalentEd / tedk12.com) public JSON API, Texas (Hill Country / San Antonio / Rio Grande Valley).
+
+  schoolspring_sc:
+    enabled: true
+    adapter: job_scout.adapters.ats.schoolspring:SchoolSpringAdapter
+    source_type: ats
+    pipelines: [hybrid, onsite]
+    regions: [US]
+    coverage: {remote: false, hybrid: false, onsite: true}
+    preference: employer_ats
+    free: true
+    auth_required: false
+    javascript_required: false
+    salary_often_available: true
+    # The SchoolSpring API is slow and erratic (0.2-60 s per call, random 500/504), so each
+    # source holds ~5 boards, reads 3 at a time and gets a longer time budget.
+    # Fetched in its own scheduled run (scrape --group), not with the daytime sources.
+    run_group: schoolspring_2
+    time_budget_seconds: 600
+    request_timeout_seconds: 12  # a slow first query is retried, and is then fast
+    request_delay_seconds: 1.0
+    board_workers: 3
+    page_size: 25
+    max_pages: 4
+    max_detail_fetches_per_board: 10
+    max_job_age_days: 90
+    # South Carolina (verified live 2026-12-10).
+    boards:
+      - {name: "CERRA South Carolina statewide board", domain: cerrasc, location_hint: "Rock Hill, SC, United States"}
+      - {name: "Spartanburg School District 7", domain: spartanburg7, location_hint: "Spartanburg, SC, United States"}
+      - {name: "Spartanburg School District 3", domain: spartanburg3, location_hint: "Glendale, SC, United States"}
+      - {name: "Spartanburg School District 4", domain: spartanburg4, location_hint: "Woodruff, SC, United States"}
+      - {name: "Spartanburg School District 6", domain: spart6, location_hint: "Roebuck, SC, United States"}
+    notes: PowerSchool SchoolSpring (formerly TalentEd / tedk12.com) public JSON API, South Carolina.
+
+  schoolspring_al:
+    enabled: true
+    adapter: job_scout.adapters.ats.schoolspring:SchoolSpringAdapter
+    source_type: ats
+    pipelines: [hybrid, onsite]
+    regions: [US]
+    coverage: {remote: false, hybrid: false, onsite: true}
+    preference: employer_ats
+    free: true
+    auth_required: false
+    javascript_required: false
+    salary_often_available: true
+    # The SchoolSpring API is slow and erratic (0.2-60 s per call, random 500/504), so each
+    # source holds ~5 boards, reads 3 at a time and gets a longer time budget.
+    # Fetched in its own scheduled run (scrape --group), not with the daytime sources.
+    run_group: schoolspring_1
+    time_budget_seconds: 600
+    request_timeout_seconds: 12  # a slow first query is retried, and is then fast
+    request_delay_seconds: 1.0
+    board_workers: 3
+    page_size: 25
+    max_pages: 4
+    max_detail_fetches_per_board: 10
+    max_job_age_days: 90
+    # Alabama (verified live 2026-12-10).
+    boards:
+      - {name: "Madison City Schools", domain: madisoncity, location_hint: "Madison, AL, United States"}
+      - {name: "Demopolis City Schools", domain: dcsedu, location_hint: "Demopolis, AL, United States"}
+      - {name: "Lee County Schools", domain: leecoschools, location_hint: "Opelika, AL, United States"}
+    notes: PowerSchool SchoolSpring (formerly TalentEd / tedk12.com) public JSON API, Alabama.
 
   lever:
     enabled: true
@@ -410,10 +889,6 @@ disabled_not_implemented:
     reason: US citizenship required; standing talent pool, not a vacancy API.
   teachgeorgia:
     reason: Statewide GA vacancies but ASP.NET HTML only — no official feed.
-  schoolspring:
-    reason: >
-      High-value K-12 aggregator (api.schoolspring.com live) but public search route
-      still needs network-tab recon — not implemented yet.
   vipkid:
     reason: Evergreen application only; requires US/CA work eligibility — not a vacancy feed.
   varsity_tutors:

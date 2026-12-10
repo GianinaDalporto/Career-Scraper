@@ -1,0 +1,80 @@
+{
+ "success": true,
+ "value": {
+  "jobInfo": {
+   "jobId": 6012258,
+   "jobTitle": "Kindergarten Teacher",
+   "infoURL": "https://wcschools.tedk12.com/hire/ViewJob.aspx?JobID=5822",
+   "externalJobCode": "5822",
+   "applicationDeadline": null,
+   "displayDate": "2026-12-07T06:00:00",
+   "internalDisplayDate": "2026-12-07T06:00:00",
+   "postDate": "2026-12-07T16:55:59",
+   "startDateShowDay": 1,
+   "startDate": null,
+   "jobStatusID": 30,
+   "unionID": 0,
+   "unionName": null,
+   "jobDescription": "<p style=\"text-align: center;\"><span style=\"font-size: 12pt;\"><strong>Teacher (Elementary, K-5)</strong></span></p>\r\n<p>&nbsp;</p>\r\n<p><strong>JOB GOAL</strong></p>\r\n<p>&nbsp;</p>\r\n<p><span style=\"font-weight: 400;\">Provides standards-aligned, developmentally appropriate instruction to students in grades K-5 to promote academic achievement, literacy and numeracy, critical thinking, positive learning behaviors, and readiness for continued educational success.</span></p>\r\n<p>&nbsp;</p>\r\n<p><strong>QUALIFICATIONS</strong></p>\r\n<ul>\r\n<li style=\"font-weight: 400;\"><span style=\"font-weight: 400;\">Holds a bachelor's degree and a valid Tennessee educator license with an endorsement covering the assigned work, or other credential authorized by Tennessee law, State Board of Education rules, and Tennessee Department of Education requirements;</span></li>\r\n<li style=\"font-weight: 400;\"><span style=\"font-weight: 400;\">Demonstrates knowledge of the Tennessee Academic Standards, developmentally appropriate elementary instructional practices, high-quality instructional materials, assessment, differentiation, and data-informed instruction;</span></li>\r\n<li style=\"font-weight: 400;\"><span style=\"font-weight: 400;\">Demonstrates knowledge of Tennessee foundational literacy requirements, Response to Instruction and Intervention (RTI2), universal screening and progress-monitoring practices, and evidence-based support for students with diverse learning needs;</span></li>\r\n<li style=\"font-weight: 40",
+   "jobTypeName": "Full-time",
+   "positions": 1,
+   "payDisplay": 1,
+   "payMin": 50016.0,
+   "payMax": 0.0,
+   "payTypeName": "",
+   "employerID": 103286,
+   "employerTypeID": 20,
+   "employerName": "Wilson County School District",
+   "employerDescription": "",
+   "employerShowImage": 0,
+   "eoeStatement": "x",
+   "requirements": null,
+   "experienceRequired": null,
+   "degreePreferred": 40,
+   "eligibleRequired": 1,
+   "degreeTypeName": "Bachelor",
+   "instructions": null,
+   "internalQuestionsRequired": 0,
+   "employerAccountTypeID": 21,
+   "contactTitle": "Wilson County Schools",
+   "contactAddress2": "",
+   "contactCity": "Lebanon",
+   "contactCountryID": 1,
+   "stateName": "Tennessee",
+   "countryName": "United States",
+   "shiftType": "Full-Time",
+   "salaryCode": "Per Year",
+   "displayEmployer": "Lakeview Elementary",
+   "closeDate": "2050-01-01T00:00:00",
+   "timeZone": "Central Standard Time",
+   "internalCloseDate": "2050-01-01T00:00:00",
+   "employmentStartDateTBD": false,
+   "activeEmployer": true
+  },
+  "jobCategories": [
+   {
+    "category": "Classroom Teacher",
+    "subCategory": "Elementary"
+   }
+  ],
+  "jobBoards": [
+   {
+    "jobBoardName": "Wilson County Schools, TN",
+    "jobBoardUrl": "https://wcschools.schoolspring.com"
+   }
+  ],
+  "jobLocations": [
+   {
+    "locationID": 195187,
+    "locationName": "Lakeview Elementary",
+    "displayLocation": "Mt. Juliet, Tennessee",
+    "latitude": 36.2614,
+    "longitude": -86.5499,
+    "locationDescription": null,
+    "locationShowImage": 0
+   }
+  ],
+  "formattedExternalCloseDate": "Posted until filled",
+  "isAtsJob": true
+ }
+}

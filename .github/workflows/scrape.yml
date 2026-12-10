@@ -8,7 +8,24 @@ on:
       timezone: "Africa/Johannesburg"
     - cron: "0 22 * * *"
       timezone: "Africa/Johannesburg"
+    # SchoolSpring district boards share one unreliable API, so they get their own runs at
+    # US night-time; each group runs twice so every board gets several chances a day.
+    # The 08:00 digest picks everything up from Supabase.
+    - cron: "30 0 * * *"
+      timezone: "Africa/Johannesburg"
+    - cron: "30 2 * * *"
+      timezone: "Africa/Johannesburg"
+    - cron: "15 4 * * *"
+      timezone: "Africa/Johannesburg"
+    - cron: "0 6 * * *"
+      timezone: "Africa/Johannesburg"
   workflow_dispatch:
+    inputs:
+      group:
+        description: "Sources to fetch (run_group in config/sources.yaml)"
+        type: choice
+        default: main
+        options: [main, schoolspring_1, schoolspring_2, all]
 
 concurrency:
   group: job-scout-scrape
@@ -20,8 +37,8 @@ permissions:
 jobs:
   scrape:
     runs-on: ubuntu-latest
-    # A normal run takes ~3-5 minutes; this is only a safety net.
-    timeout-minutes: 20
+    # A run takes ~5-12 minutes; this is only a safety net.
+    timeout-minutes: 30
     env:
       JOB_SCOUT_ENV: github
       JOB_SCOUT_LOG_LEVEL: INFO
@@ -45,15 +62,30 @@ jobs:
           echo "Supabase secrets are present."
       - name: Health preflight
         run: python -m job_scout health
+      - name: Pick source group
+        id: group
+        run: |
+          case "${{ github.event.schedule }}" in
+            "30 0 * * *"|"15 4 * * *") group=schoolspring_1 ;;
+            "30 2 * * *"|"0 6 * * *")  group=schoolspring_2 ;;
+            *)            group="${{ inputs.group || 'main' }}" ;;
+          esac
+          echo "Fetching source group: $group"
+          echo "group=$group" >> "$GITHUB_OUTPUT"
       - name: Scrape all pipelines
         id: scrape
-        timeout-minutes: 12
+        timeout-minutes: 18
         env:
           USAJOBS_API_KEY: ${{ secrets.USAJOBS_API_KEY }}
           USAJOBS_USER_AGENT: ${{ secrets.USAJOBS_USER_AGENT }}
           ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}
           ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
-        run: python -m job_scout scrape
+        run: |
+          if [ "${{ steps.group.outputs.group }}" = "all" ]; then
+            python -m job_scout scrape
+          else
+            python -m job_scout scrape --group "${{ steps.group.outputs.group }}"
+          fi
       - name: Remove closed jobs
         if: always()
         timeout-minutes: 5

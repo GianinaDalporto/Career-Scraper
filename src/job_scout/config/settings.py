@@ -54,7 +54,7 @@ class Settings(BaseSettings):
     request_backoff_seconds: float = 1.5
     # Wall-clock budget per source and parallel fetch workers for one scrape run.
     source_budget_seconds: float = 180.0
-    fetch_workers: int = 8
+    fetch_workers: int = 12
     max_pages_per_source: int = 4
     max_job_age_days: int = 45
     fx_base_currency: str = "USD"

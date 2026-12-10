@@ -211,3 +211,22 @@ def test_applitrack_detail_extractor_on_fixture_snippet():
     assert text
     assert "Elevate campus" in text
     assert "Bachelor of Education" in text
+
+
+def test_campus_named_after_a_state_uses_district_hint():
+    from job_scout.adapters.ats.applitrack import AppliTrackAdapter
+    from job_scout.services.normalisation import normalise_job
+
+    raw = AppliTrackAdapter({}).parse_job(
+        {
+            "id": "91",
+            "title": "Elementary Teacher - Grade 2",
+            "location": "Montana Vista Elementary",
+            "_company": "Clint ISD",
+            "_slug": "clintweb",
+            "_location_hint": "El Paso, TX, United States",
+        }
+    )
+    geo = normalise_job(raw).geo
+    assert geo.country_code == "US" and geo.region == "TX"
+    assert raw.location_text == "Montana Vista Elementary"

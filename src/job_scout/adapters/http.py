@@ -89,6 +89,10 @@ class HttpClient:
         last_exc: Exception | None = None
         safe_url = redact_url(url)
         deadline = FETCH_DEADLINE.get()
+        # A caller's own timeout (slow district feeds pass 60-90 s) is kept, capped by the budget.
+        base_timeout = float(kwargs.pop("timeout", None) or self.settings.request_timeout_seconds)
+        if deadline is None:
+            kwargs["timeout"] = base_timeout
         for attempt in range(retries + 1):
             if deadline is not None and time.monotonic() >= deadline:
                 raise SourceBudgetExceeded(f"source time budget exhausted before {method} {safe_url}")
@@ -96,7 +100,7 @@ class HttpClient:
             try:
                 if deadline is not None:
                     remaining = max(1.0, deadline - time.monotonic())
-                    kwargs["timeout"] = min(self.settings.request_timeout_seconds, remaining)
+                    kwargs["timeout"] = min(base_timeout, remaining)
                 response = self.client.request(method, url, **kwargs)
                 self._last_request_at = time.monotonic()
                 if self.allowed_hosts:

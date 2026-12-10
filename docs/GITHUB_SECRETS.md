@@ -25,4 +25,10 @@ SMTP / Gmail app passwords are **not** used anymore.
 - `ADZUNA_APP_ID`
 - `ADZUNA_APP_KEY`
 
-USAJOBS and Adzuna adapters stay disabled in `config/sources.yaml` until you enable them **and** set the secrets.
+Adzuna is enabled in `config/sources.yaml` and skips itself when the two Adzuna secrets are missing.
+USAJOBS stays disabled until you enable it **and** set its secrets.
+
+## Optional: dashboard application tracking
+
+- `SUPABASE_ANON_KEY` — the Supabase **anon / publishable** key (never the service-role key).
+  Without it the dashboard works but has no status / notes bar. See the README, "Application tracking".

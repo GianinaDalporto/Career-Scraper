@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextvars
 import importlib
 import logging
 from typing import Any
@@ -10,6 +11,14 @@ from job_scout.adapters.base import SourceAdapter
 from job_scout.config.settings import get_settings, load_sources
 
 logger = logging.getLogger(__name__)
+
+# Sources can be split into run groups (``run_group:`` in sources.yaml, default "main")
+# so each scheduled run fetches only part of the list. None = every group.
+RUN_GROUP: contextvars.ContextVar[str | None] = contextvars.ContextVar("RUN_GROUP", default=None)
+
+
+def source_group(spec: dict[str, Any]) -> str:
+    return str(spec.get("run_group") or "main")
 
 
 def _load_class(path: str) -> type[SourceAdapter]:
@@ -47,6 +56,9 @@ def iter_adapters(
             logger.info("Skipping %s in CI (site blocks cloud runners)", name)
             continue
         if pipeline and pipeline not in (spec.get("pipelines") or []):
+            continue
+        group = RUN_GROUP.get()
+        if group and source_group(spec) != group:
             continue
         path = spec.get("adapter")
         if not path:

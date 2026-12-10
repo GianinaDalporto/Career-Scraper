@@ -267,6 +267,16 @@ def region_from_text(text: str | None, country: str | None) -> str | None:
         return None
     key = normalise_key(text)
     if country == "US":
+        # "City, State[, Country]": read the comma parts from the right first, so a city
+        # such as "Mt. Juliet, Tennessee" is not read as Montana from its "Mt." prefix.
+        for part in reversed([normalise_key(p) for p in text.split(",")]):
+            if part in US_STATES:
+                return US_STATES[part]
+            if part in US_STATE_ABBRS:
+                return part.upper()
+        for name, abbr in US_STATES.items():
+            if name in key:
+                return abbr
         for name, abbr in US_STATES.items():
             if name in key or re.search(rf"\b{abbr.lower()}\b", key):
                 return abbr
@@ -462,6 +472,13 @@ def _apply_location_hint(snapshot: GeoSnapshot, raw: RawJobRecord) -> GeoSnapsho
             snapshot.country_name = hint_snap.country_name
         return snapshot
     # Campus / school name: keep posted label as city when present; borrow region/country.
+    # A bare campus label ("Montana Vista Elementary", "Washington Elementary") is not an
+    # address, so the district's own state wins over a state name read from it.
+    if "," not in str(raw.location_text or "") and hint_snap.region:
+        snapshot.region = hint_snap.region
+        if hint_snap.country_code:
+            snapshot.country_code = hint_snap.country_code
+            snapshot.country_name = hint_snap.country_name
     if not snapshot.country_code and hint_snap.country_code:
         snapshot.country_code = hint_snap.country_code
         snapshot.country_name = hint_snap.country_name

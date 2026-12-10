@@ -7,7 +7,7 @@ import json
 import logging
 import time
 
-from job_scout.adapters.registry import iter_adapters
+from job_scout.adapters.registry import RUN_GROUP, iter_adapters
 from job_scout.config.settings import get_settings
 from job_scout.pipelines.fetching import prefetch_sources
 from job_scout.pipelines.hybrid import run_hybrid_pipeline
@@ -20,7 +20,16 @@ from job_scout.utils.logging import configure_logging
 logger = logging.getLogger(__name__)
 
 
-def run_all(memory: bool = False) -> dict:
+def run_all(memory: bool = False, group: str | None = None) -> dict:
+    """Run every pipeline; with ``group``, only sources whose ``run_group`` matches."""
+    token = RUN_GROUP.set(group or None)
+    try:
+        return _run_all(memory)
+    finally:
+        RUN_GROUP.reset(token)
+
+
+def _run_all(memory: bool) -> dict:
     settings = get_settings()
     configure_logging(settings.job_scout_log_level)
     if not memory and not settings.job_scout_dry_run and not settings.has_supabase():
@@ -91,6 +100,7 @@ def run_all(memory: bool = False) -> dict:
         "rejected_salary": remote.rejected_salary + hybrid.rejected_salary + onsite.rejected_salary,
         "pipeline_errors": pipeline_errors,
     }
+    summary["run_group"] = RUN_GROUP.get() or "all"
     logger.info("Scrape summary: %s", json.dumps(summary, default=str))
     if pipeline_errors:
         raise RuntimeError("; ".join(pipeline_errors))
@@ -110,13 +120,20 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run Job Scout pipelines")
     parser.add_argument("--pipeline", choices=["all", "remote", "hybrid", "onsite"], default="all")
     parser.add_argument("--memory", action="store_true", help="Do not write to Supabase")
+    parser.add_argument(
+        "--group",
+        default=None,
+        help="Only fetch sources with this run_group in sources.yaml (default: every source)",
+    )
     args = parser.parse_args(argv)
     settings = get_settings()
     configure_logging(settings.job_scout_log_level)
     try:
         if args.pipeline == "all":
-            run_all(memory=args.memory)
+            run_all(memory=args.memory, group=args.group)
             return 0
+        if args.group:
+            RUN_GROUP.set(args.group)
         repo = InMemoryJobRepository() if args.memory else build_repository(settings)
         fx = FxService(settings=settings)
         if args.pipeline == "remote":

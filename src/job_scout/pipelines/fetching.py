@@ -69,7 +69,11 @@ def prefetch_sources(
         return {}
     results: dict[str, FetchResult] = {}
     with ThreadPoolExecutor(max_workers=max(1, workers), thread_name_prefix="fetch") as pool:
-        futures = {name: pool.submit(_fetch_one, adapter, budget_seconds) for name, adapter in unique.items()}
+        # A source may set its own `time_budget_seconds` (slow APIs such as SchoolSpring).
+        futures = {
+            name: pool.submit(_fetch_one, adapter, float(adapter.config.get("time_budget_seconds") or budget_seconds))
+            for name, adapter in unique.items()
+        }
         for name, future in futures.items():
             results[name] = future.result()
     for name, result in sorted(results.items(), key=lambda item: -item[1].seconds):
